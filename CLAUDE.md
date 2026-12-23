@@ -1,0 +1,55 @@
+# Booking system for small businesses
+
+Online booking tool for barbers, salons, tutors and clinics.
+Owners manage services and hours; customers book a time slot
+without an account.
+
+Full spec: "Booking system: project spec for Claude Code" (Claude doc).
+
+## Stack
+- Next.js (App Router) + TypeScript (strict)
+- Tailwind CSS
+- Supabase (Postgres, Auth, row level security)
+- Zod for validation, date-fns + date-fns-tz for time
+- Vitest (unit), Playwright (end to end, added later)
+
+## Rules
+- Mobile first: design for a 360px-wide screen first.
+- Keep pages light; avoid heavy libraries and large images.
+- All times are stored in UTC and shown in the business timezone
+  (default Africa/Addis_Ababa).
+- Prices are whole numbers in ETB.
+- Slot calculation lives in src/lib/slots.ts as a pure function with tests.
+- Validate every form and API input with Zod on the server.
+- Never trust the client for security; rely on Supabase RLS.
+- Keep all UI text in src/lib/strings.ts so we can add Amharic later.
+- Make small changes, run tests and lint after each change.
+- This Next.js version may differ from what you know: check
+  node_modules/next/dist/docs/ before using an API (see AGENTS.md).
+
+## Project layout
+- src/app/            routes (App Router)
+- src/lib/strings.ts  all UI text
+- src/lib/supabase/   Supabase clients (browser and server)
+- supabase/migrations SQL migrations
+
+## Commands
+- npm run dev    start dev server
+- npm run test   run Vitest
+- npm run lint   run ESLint
+- npm run build  production build
+
+## Progress
+- [x] 1. Setup
+- [ ] 2. Database
+- [ ] 3. Auth
+- [ ] 4. Services
+- [ ] 5. Working hours
+- [ ] 6. Slot logic
+- [ ] 7. Booking page
+- [ ] 8. Dashboard
+- [ ] 9. Polish
+- [ ] 10. Deploy
+
+## Out of scope (do not build yet)
+SMS reminders, payments, multiple staff, customer accounts.
