@@ -267,4 +267,25 @@ describe("bookings", () => {
   it("frees a cancelled slot for a new booking", async () => {
     await expect(as(anon, () => book(at(day, "10:00")))).resolves.toBeTruthy();
   });
+
+  it("refuses to delete a service that has bookings", async () => {
+    await expectError(
+      as(owner(OWNER_A), () => db.query(`delete from public.services where id = $1`, [serviceId])),
+      /foreign key/,
+    );
+  });
+
+  it("stops another owner from deleting a service", async () => {
+    const r = await as(owner(OWNER_B), () =>
+      db.query(`delete from public.services where id = $1`, [inactiveServiceId]),
+    );
+    expect(r.affectedRows).toBe(0);
+  });
+
+  it("lets the owner delete a service without bookings", async () => {
+    const r = await as(owner(OWNER_A), () =>
+      db.query(`delete from public.services where id = $1`, [inactiveServiceId]),
+    );
+    expect(r.affectedRows).toBe(1);
+  });
 });
