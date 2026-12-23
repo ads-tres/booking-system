@@ -27,11 +27,12 @@ type FieldProps = ComponentProps<"input"> & {
   prefix?: string;
 };
 
-export function Field({ label, name, error, hint, prefix, className, ...input }: FieldProps) {
-  const describedBy = error ? `${name}-error` : hint ? `${name}-hint` : undefined;
+export function Field({ label, name, id, error, hint, prefix, className, ...input }: FieldProps) {
+  const inputId = id ?? name;
+  const describedBy = error ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined;
   return (
     <div className={className}>
-      <label htmlFor={name} className="mb-1 block text-sm font-medium text-neutral-800">
+      <label htmlFor={inputId} className="mb-1 block text-sm font-medium text-neutral-800">
         {label}
       </label>
       <div
@@ -45,7 +46,7 @@ export function Field({ label, name, error, hint, prefix, className, ...input }:
           </span>
         )}
         <input
-          id={name}
+          id={inputId}
           name={name}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
@@ -54,11 +55,11 @@ export function Field({ label, name, error, hint, prefix, className, ...input }:
         />
       </div>
       {error ? (
-        <p id={`${name}-error`} className="mt-1 text-sm text-red-600">
+        <p id={`${inputId}-error`} className="mt-1 text-sm text-red-600">
           {error}
         </p>
       ) : hint ? (
-        <p id={`${name}-hint`} className="mt-1 text-sm text-neutral-500">
+        <p id={`${inputId}-hint`} className="mt-1 text-sm text-neutral-500">
           {hint}
         </p>
       ) : null}

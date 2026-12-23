@@ -47,7 +47,7 @@ Full spec: "Booking system: project spec for Claude Code" (Claude doc).
 - [x] 1. Setup
 - [x] 2. Database
 - [x] 3. Auth
-- [ ] 4. Services
+- [x] 4. Services
 - [ ] 5. Working hours
 - [ ] 6. Slot logic
 - [ ] 7. Booking page

@@ -40,6 +40,24 @@ export const businessSchema = z.object({
     .transform((a) => a || null),
 });
 
+// Form fields arrive as strings; empty means "not filled in".
+const wholeNumber = (message: string) =>
+  z
+    .string()
+    .trim()
+    .regex(/^\d+$/, message)
+    .transform(Number);
+
+export const serviceSchema = z.object({
+  name: z.string().trim().min(1, v.serviceName).max(80, v.serviceName),
+  price: wholeNumber(v.price).pipe(z.number().int().min(0, v.price).max(1_000_000, v.price)),
+  duration_minutes: wholeNumber(v.duration).pipe(
+    z.number().int().min(5, v.duration).max(480, v.duration).multipleOf(5, v.duration),
+  ),
+});
+
+export const idSchema = z.uuid();
+
 // Field errors keyed by field name, first message only.
 export function fieldErrors(error: z.ZodError): Record<string, string> {
   const out: Record<string, string> = {};

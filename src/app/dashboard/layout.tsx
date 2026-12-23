@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { logout } from "../(auth)/actions";
 import { requireBusiness } from "@/lib/owner";
 import { strings } from "@/lib/strings";
+import { DashboardNav } from "./nav";
 
 // The frame is static and loads instantly; parts that read the session stream in.
 export default function DashboardLayout({ children }: LayoutProps<"/dashboard">) {
@@ -25,6 +26,7 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
             </button>
           </form>
         </div>
+        <DashboardNav />
       </header>
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">
         <Suspense fallback={<PageSkeleton />}>{children}</Suspense>

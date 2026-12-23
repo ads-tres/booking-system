@@ -1,5 +1,31 @@
 import { describe, expect, it } from "vitest";
-import { businessSchema, signupSchema } from "@/lib/validation";
+import { businessSchema, serviceSchema, signupSchema } from "@/lib/validation";
+
+describe("serviceSchema", () => {
+  const ok = { name: "Haircut", price: "200", duration_minutes: "30" };
+
+  it("turns form strings into numbers", () => {
+    const r = serviceSchema.safeParse(ok);
+    expect(r.success && r.data).toEqual({ name: "Haircut", price: 200, duration_minutes: 30 });
+  });
+
+  it("allows free services", () => {
+    expect(serviceSchema.safeParse({ ...ok, price: "0" }).success).toBe(true);
+  });
+
+  it.each([
+    ["price", "-5"],
+    ["price", "12.5"],
+    ["price", ""],
+    ["price", "abc"],
+    ["duration_minutes", "0"],
+    ["duration_minutes", "7"],
+    ["duration_minutes", "485"],
+    ["name", "   "],
+  ])("rejects %s = %j", (field, value) => {
+    expect(serviceSchema.safeParse({ ...ok, [field]: value }).success).toBe(false);
+  });
+});
 
 describe("signupSchema", () => {
   it("accepts a valid email and password", () => {
