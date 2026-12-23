@@ -30,7 +30,10 @@ Full spec: "Booking system: project spec for Claude Code" (Claude doc).
 ## Project layout
 - src/app/            routes (App Router)
 - src/lib/strings.ts  all UI text
-- src/lib/supabase/   Supabase clients (browser and server)
+- src/lib/supabase/   Supabase clients (browser, server, proxy session refresh)
+- src/lib/owner.ts    getOwner / requireBusiness for owner pages
+- src/proxy.ts        session refresh + guards /dashboard and /onboarding
+- Cache Components is on: anything reading cookies/session goes inside <Suspense>
 - supabase/migrations SQL migrations (run in Supabase SQL Editor)
 - supabase/tests      schema and security tests (PGlite)
 
@@ -43,7 +46,7 @@ Full spec: "Booking system: project spec for Claude Code" (Claude doc).
 ## Progress
 - [x] 1. Setup
 - [x] 2. Database
-- [ ] 3. Auth
+- [x] 3. Auth
 - [ ] 4. Services
 - [ ] 5. Working hours
 - [ ] 6. Slot logic
