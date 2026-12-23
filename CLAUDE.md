@@ -31,7 +31,8 @@ Full spec: "Booking system: project spec for Claude Code" (Claude doc).
 - src/app/            routes (App Router)
 - src/lib/strings.ts  all UI text
 - src/lib/supabase/   Supabase clients (browser and server)
-- supabase/migrations SQL migrations
+- supabase/migrations SQL migrations (run in Supabase SQL Editor)
+- supabase/tests      schema and security tests (PGlite)
 
 ## Commands
 - npm run dev    start dev server
@@ -41,7 +42,7 @@ Full spec: "Booking system: project spec for Claude Code" (Claude doc).
 
 ## Progress
 - [x] 1. Setup
-- [ ] 2. Database
+- [x] 2. Database
 - [ ] 3. Auth
 - [ ] 4. Services
 - [ ] 5. Working hours
