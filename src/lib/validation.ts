@@ -10,7 +10,8 @@ export const phoneSchema = z
   .trim()
   .regex(/^\+?[0-9 ]{7,20}$/, v.phone);
 
-export const emailSchema = z.email(v.email).trim().toLowerCase();
+// Trim first: phones often add a space after the email when autofilling.
+export const emailSchema = z.string().trim().toLowerCase().pipe(z.email(v.email));
 
 export const signupSchema = z.object({
   email: emailSchema,
