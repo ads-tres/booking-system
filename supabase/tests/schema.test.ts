@@ -1,0 +1,270 @@
+// Runs the real migration on PGlite (Postgres in WebAssembly) with a small
+// stand-in for Supabase's auth schema and roles, then checks the security rules.
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { PGlite } from "@electric-sql/pglite";
+import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
+import { beforeAll, describe, expect, it } from "vitest";
+
+const OWNER_A = "11111111-1111-1111-1111-111111111111";
+const OWNER_B = "22222222-2222-2222-2222-222222222222";
+
+let db: PGlite;
+
+type Who = { role: "anon" } | { role: "authenticated"; uid: string };
+
+async function as<T>(who: Who, fn: () => Promise<T>): Promise<T> {
+  const uid = who.role === "authenticated" ? who.uid : "";
+  await db.exec(`set role ${who.role}; select set_config('request.jwt.claim.sub', '${uid}', false);`);
+  try {
+    return await fn();
+  } finally {
+    await db.exec(`reset role;`);
+  }
+}
+
+const owner = (uid: string): Who => ({ role: "authenticated", uid });
+const anon: Who = { role: "anon" };
+
+// A date 7 days from now (UTC calendar date) and the next day.
+const base = new Date(Date.now() + 7 * 86_400_000);
+const day = base.toISOString().slice(0, 10);
+const dow = base.getUTCDay();
+const nextDay = new Date(base.getTime() + 86_400_000).toISOString().slice(0, 10);
+const nextDow = (dow + 1) % 7;
+// Addis Ababa is UTC+3 all year: 10:00 local = 07:00Z.
+const at = (d: string, localHHMM: string) => {
+  const [h, m] = localHHMM.split(":").map(Number);
+  return new Date(`${d}T00:00:00Z`).getTime() + ((h - 3) * 60 + m) * 60_000;
+};
+const iso = (ms: number) => new Date(ms).toISOString();
+
+let businessId: string;
+let serviceId: string;
+let inactiveServiceId: string;
+
+async function book(startMs: number, serviceIdArg = serviceId) {
+  const r = await db.query<{ id: string }>(
+    `select public.create_booking($1, $2, 'Abebe Kebede', '+251911234567') as id`,
+    [serviceIdArg, iso(startMs)],
+  );
+  return r.rows[0].id;
+}
+
+async function expectError(p: Promise<unknown>, match: RegExp) {
+  await expect(p).rejects.toThrow(match);
+}
+
+beforeAll(async () => {
+  db = new PGlite({ extensions: { btree_gist } });
+  await db.exec(`
+    create role anon nologin;
+    create role authenticated nologin;
+    create schema auth;
+    create table auth.users (id uuid primary key);
+    create function auth.uid() returns uuid language sql stable as $$
+      select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+    $$;
+    grant usage on schema public, auth to anon, authenticated;
+    grant execute on function auth.uid() to anon, authenticated;
+    -- Same defaults Supabase sets for new objects in public.
+    alter default privileges in schema public grant all on tables to anon, authenticated;
+    alter default privileges in schema public grant all on functions to anon, authenticated;
+    insert into auth.users values ('${OWNER_A}'), ('${OWNER_B}');
+  `);
+
+  const dir = join(__dirname, "..", "migrations");
+  for (const file of readdirSync(dir).sort()) {
+    await db.exec(readFileSync(join(dir, file), "utf8"));
+  }
+
+  await as(owner(OWNER_A), async () => {
+    const b = await db.query<{ id: string }>(
+      `insert into public.businesses (owner_id, name, slug) values ($1, 'Abebe Barber', 'abebe-barber') returning id`,
+      [OWNER_A],
+    );
+    businessId = b.rows[0].id;
+    const s = await db.query<{ id: string }>(
+      `insert into public.services (business_id, name, price, duration_minutes)
+       values ($1, 'Haircut', 200, 30) returning id`,
+      [businessId],
+    );
+    serviceId = s.rows[0].id;
+    const s2 = await db.query<{ id: string }>(
+      `insert into public.services (business_id, name, price, duration_minutes, is_active)
+       values ($1, 'Old service', 100, 30, false) returning id`,
+      [businessId],
+    );
+    inactiveServiceId = s2.rows[0].id;
+    for (let d = 0; d < 7; d++) {
+      if (d === nextDow) {
+        await db.query(
+          `insert into public.working_hours (business_id, day_of_week, is_closed) values ($1, $2, true)`,
+          [businessId, d],
+        );
+      } else {
+        await db.query(
+          `insert into public.working_hours (business_id, day_of_week, open_time, close_time)
+           values ($1, $2, '09:00', '18:00')`,
+          [businessId, d],
+        );
+      }
+    }
+  });
+}, 60_000);
+
+describe("businesses and services", () => {
+  it("lets anyone view a business by slug", async () => {
+    const r = await as(anon, () =>
+      db.query(`select name from public.businesses where slug = 'abebe-barber'`),
+    );
+    expect(r.rows).toEqual([{ name: "Abebe Barber" }]);
+  });
+
+  it("shows only active services to the public", async () => {
+    const r = await as(anon, () => db.query(`select name from public.services`));
+    expect(r.rows).toEqual([{ name: "Haircut" }]);
+  });
+
+  it("shows inactive services to the owner", async () => {
+    const r = await as(owner(OWNER_A), () => db.query(`select name from public.services`));
+    expect(r.rows).toHaveLength(2);
+  });
+
+  it("stops another owner from changing the business", async () => {
+    const r = await as(owner(OWNER_B), () =>
+      db.query(`update public.businesses set name = 'Hacked' where id = $1`, [businessId]),
+    );
+    expect(r.affectedRows).toBe(0);
+  });
+
+  it("stops another owner from adding services to it", async () => {
+    await expectError(
+      as(owner(OWNER_B), () =>
+        db.query(
+          `insert into public.services (business_id, name, price, duration_minutes) values ($1, 'X', 1, 30)`,
+          [businessId],
+        ),
+      ),
+      /row-level security/,
+    );
+  });
+
+  it("stops an owner from creating a business for someone else", async () => {
+    await expectError(
+      as(owner(OWNER_B), () =>
+        db.query(`insert into public.businesses (owner_id, name, slug) values ($1, 'X', 'xyz')`, [
+          OWNER_A,
+        ]),
+      ),
+      /row-level security/,
+    );
+  });
+
+  it("rejects bad slugs and unknown timezones", async () => {
+    await expectError(
+      as(owner(OWNER_B), () =>
+        db.query(`insert into public.businesses (owner_id, name, slug) values ($1, 'B', 'Bad Slug')`, [
+          OWNER_B,
+        ]),
+      ),
+      /check constraint/,
+    );
+    await expectError(
+      as(owner(OWNER_B), () =>
+        db.query(
+          `insert into public.businesses (owner_id, name, slug, timezone) values ($1, 'B', 'b-shop', 'Mars/Base')`,
+          [OWNER_B],
+        ),
+      ),
+      /Unknown timezone/,
+    );
+  });
+});
+
+describe("bookings", () => {
+  it("does not let the public read or insert bookings directly", async () => {
+    await expectError(as(anon, () => db.query(`select * from public.bookings`)), /permission denied/);
+    await expectError(
+      as(anon, () =>
+        db.query(
+          `insert into public.bookings (business_id, service_id, customer_name, customer_phone, start_at, end_at)
+           values ($1, $2, 'X Y', '0911000000', now() + interval '1 day', now() + interval '1 day 30 min')`,
+          [businessId, serviceId],
+        ),
+      ),
+      /permission denied/,
+    );
+  });
+
+  it("creates a booking inside working hours and computes the end time", async () => {
+    const id = await as(anon, () => book(at(day, "10:00")));
+    const r = await as(anon, () =>
+      db.query<{ service_name: string; start_at: Date; end_at: Date }>(
+        `select service_name, start_at, end_at from public.get_booking_confirmation($1)`,
+        [id],
+      ),
+    );
+    expect(r.rows[0].service_name).toBe("Haircut");
+    expect(r.rows[0].end_at.getTime() - r.rows[0].start_at.getTime()).toBe(30 * 60_000);
+  });
+
+  it("refuses an overlapping booking", async () => {
+    await expectError(as(anon, () => book(at(day, "10:15"))), /SLOT_TAKEN/);
+  });
+
+  it("allows a booking right after another one", async () => {
+    await expect(as(anon, () => book(at(day, "10:30")))).resolves.toBeTruthy();
+  });
+
+  it("refuses bookings outside working hours", async () => {
+    await expectError(as(anon, () => book(at(day, "08:30"))), /OUTSIDE_WORKING_HOURS/);
+    await expectError(as(anon, () => book(at(day, "17:45"))), /OUTSIDE_WORKING_HOURS/);
+    await expectError(as(anon, () => book(at(nextDay, "10:00"))), /OUTSIDE_WORKING_HOURS/);
+  });
+
+  it("allows a booking that ends exactly at closing time", async () => {
+    await expect(as(anon, () => book(at(day, "17:30")))).resolves.toBeTruthy();
+  });
+
+  it("refuses past times and inactive services", async () => {
+    await expectError(as(anon, () => book(Date.now() - 3_600_000)), /SLOT_IN_PAST/);
+    await expectError(as(anon, () => book(at(day, "12:00"), inactiveServiceId)), /SERVICE_NOT_FOUND/);
+  });
+
+  it("shows busy times to the public without customer details", async () => {
+    const r = await as(anon, () =>
+      db.query(`select * from public.get_busy_times($1, $2, $3)`, [
+        businessId,
+        iso(at(day, "00:00")),
+        iso(at(day, "23:59")),
+      ]),
+    );
+    expect(r.rows).toHaveLength(3);
+    expect(Object.keys(r.rows[0] as object).sort()).toEqual(["end_at", "start_at"]);
+  });
+
+  it("lets only the owner see bookings", async () => {
+    const a = await as(owner(OWNER_A), () => db.query(`select id from public.bookings`));
+    const b = await as(owner(OWNER_B), () => db.query(`select id from public.bookings`));
+    expect(a.rows).toHaveLength(3);
+    expect(b.rows).toHaveLength(0);
+  });
+
+  it("lets the owner change status but not the time", async () => {
+    await expectError(
+      as(owner(OWNER_A), () => db.query(`update public.bookings set start_at = now()`)),
+      /permission denied/,
+    );
+    const r = await as(owner(OWNER_A), () =>
+      db.query(`update public.bookings set status = 'cancelled' where start_at = $1`, [
+        iso(at(day, "10:00")),
+      ]),
+    );
+    expect(r.affectedRows).toBe(1);
+  });
+
+  it("frees a cancelled slot for a new booking", async () => {
+    await expect(as(anon, () => book(at(day, "10:00")))).resolves.toBeTruthy();
+  });
+});
