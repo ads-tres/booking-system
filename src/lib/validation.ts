@@ -13,10 +13,26 @@ export const phoneSchema = z
 // Trim first: phones often add a space after the email when autofilling.
 export const emailSchema = z.string().trim().toLowerCase().pipe(z.email(v.email));
 
+const newPasswordSchema = z.string().min(8, v.passwordLength).max(72, v.passwordLength);
+
 export const signupSchema = z.object({
   email: emailSchema,
-  password: z.string().min(8, v.passwordLength).max(72, v.passwordLength),
+  password: newPasswordSchema,
 });
+
+export const forgotPasswordSchema = z.object({ email: emailSchema });
+
+export const resetPasswordSchema = z.object({ password: newPasswordSchema });
+
+// What the reset email adds to the link: "token_hash" with the template from DEPLOY.md,
+// which works on any phone, or "code" with Supabase's own template, which only works in
+// the browser that asked for it.
+const linkPart = z.string().regex(/^[\w-]{10,200}$/);
+export const resetLinkSchema = z.union([
+  z.object({ token_hash: linkPart }),
+  z.object({ code: linkPart }),
+]);
+export type ResetLink = z.infer<typeof resetLinkSchema>;
 
 export const loginSchema = z.object({
   email: emailSchema,

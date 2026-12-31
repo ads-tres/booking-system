@@ -20,7 +20,7 @@ owners would never get their confirmation email.
 
 - **To start testing:** in **Authentication**, open the settings of the **Email** sign-in
   method and turn off **Confirm email**. Owners then log in right after signing up.
-- **Later:** connect an email service (custom SMTP), then turn it on again.
+- **Later:** connect an email service (step 9), then turn it on again.
 
 ## 3. Put the code on main
 
@@ -98,6 +98,42 @@ If Settings says it could not reach Telegram, check the token, and check that
 **Settings > Environment Variables**. If you ever replace the token, owners must connect
 again.
 
+## 9. Send emails, so owners can reset their password
+
+Until this is done, "Forgot your password?" tells owners that the email could not be sent.
+A Gmail account is enough to start with. Owners see its address, so create a new one for
+the business instead of using your own.
+
+1. In that Google account, turn on **2-Step Verification**. Then create an **app password**
+   at myaccount.google.com/apppasswords. Treat it like a password.
+2. In Supabase, open **Authentication > Emails > SMTP Settings** and turn on custom SMTP:
+
+   | Field | Value |
+   |---|---|
+   | Sender email | the Gmail address |
+   | Sender name | Qetero |
+   | Host | `smtp.gmail.com` |
+   | Port | `465` |
+   | Username | the Gmail address |
+   | Password | the app password |
+
+3. In **Authentication > Emails**, open the **Reset password** template and replace its
+   link with this one:
+
+   ```html
+   <a href="{{ .SiteURL }}/reset-password?token_hash={{ .TokenHash }}">Choose a new password</a>
+   ```
+
+   Don't skip this. Supabase's own link only works in the browser that asked for it, so it
+   fails when the email opens in another app or on another phone.
+4. Try it: tap **Forgot your password?** on the login page, and open the email on a
+   different phone or computer. If no email comes, look in the spam folder, then in
+   Supabase under **Logs > Auth**.
+
+When you have your own domain, use an email service that sends from it. Such emails are
+less likely to end up in spam. If the service offers link tracking, turn it off, because
+it changes the links.
+
 ---
 
 From now on, every change merged into `main` goes online by itself. Database changes do
@@ -109,7 +145,6 @@ not: run new files from `supabase/migrations` yourself, before merging.
   you charge money, and ask Vercel if you are unsure about a free trial with businesses.
 - **Supabase pauses free projects** after about a week with very little use. The data is
   kept and you can restore the project in the dashboard, but until then the site is down.
-- **Forgotten passwords:** there is no "Forgot password" page yet. It needs the email
-  service from step 2.
+- **Forgotten passwords** can only be reset after step 9.
 - **Telegram alerts** hold the customer's name and phone number, so those pass through
   Telegram. If a message can't be delivered, the booking is still on the dashboard.

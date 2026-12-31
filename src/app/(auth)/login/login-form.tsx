@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, type ReactNode } from "react";
 import { login, type AuthState } from "../actions";
 import { Field, FormError, SubmitButton } from "@/components/ui";
@@ -50,6 +51,11 @@ export function LoginForm({ nextField, notice }: Props) {
       <SubmitButton pending={pending} pendingText={t.loginPending}>
         {t.loginButton}
       </SubmitButton>
+      <p className="text-center text-sm">
+        <Link href="/forgot-password" className="inline-block py-2 font-semibold text-brand-700 hover:underline">
+          {t.forgotLink}
+        </Link>
+      </p>
     </form>
   );
 }

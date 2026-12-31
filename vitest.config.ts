@@ -11,5 +11,8 @@ export default defineConfig({
   },
   test: {
     include: ["src/**/*.test.ts", "supabase/tests/**/*.test.ts"],
+    // The database tests start a real Postgres, which takes a while on a busy computer.
+    testTimeout: 20_000,
+    hookTimeout: 20_000,
   },
 });

@@ -77,6 +77,20 @@ export const strings = {
     checkEmailBody: (email: string) =>
       `We sent a confirmation link to ${email}. Open it to finish creating your account.`,
     logout: "Log out",
+    forgotLink: "Forgot your password?",
+    forgotTitle: "Forgot your password?",
+    forgotSubtitle: "Enter your email and we will send you a link to choose a new one.",
+    forgotButton: "Send link",
+    forgotPending: "Sending...",
+    // Never says whether the account exists.
+    resetSentBody: (email: string) =>
+      `If ${email} has an account, a link to choose a new password is on its way. It can take a few minutes. Look in your spam folder too.`,
+    backToLogin: "Back to log in",
+    resetTitle: "Choose a new password",
+    newPassword: "New password",
+    resetButton: "Save and log in",
+    resetPending: "Saving...",
+    newLink: "Send a new link",
     errors: {
       invalidCredentials: "Wrong email or password.",
       emailNotConfirmed: "Please confirm your email first. Check your inbox for the link.",
@@ -84,6 +98,9 @@ export const strings = {
       weakPassword: "Choose a stronger password.",
       rateLimit: "Too many attempts. Please wait a few minutes and try again.",
       linkExpired: "That link is invalid or has expired. Please log in or sign up again.",
+      resetLinkExpired:
+        "This link was already used or has expired. If you just chose a new password, try logging in with it.",
+      emailFailed: "We could not send the email. Please try again later.",
       generic: "Something went wrong. Please try again.",
     },
   },

@@ -2,10 +2,19 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { isOutage } from "@/lib/supabase/outage";
 import { createClient } from "@/lib/supabase/server";
 import { safeNextPath } from "@/lib/safe-redirect";
 import { strings } from "@/lib/strings";
-import { fieldErrors, loginSchema, signupSchema } from "@/lib/validation";
+import {
+  fieldErrors,
+  forgotPasswordSchema,
+  loginSchema,
+  resetLinkSchema,
+  resetPasswordSchema,
+  signupSchema,
+  type ResetLink,
+} from "@/lib/validation";
 
 export type AuthState = {
   errors?: Record<string, string>;
@@ -71,6 +80,61 @@ export async function signup(_prev: AuthState, formData: FormData): Promise<Auth
   if (!data.session) return { checkEmail: true, email: parsed.data.email };
 
   redirect("/onboarding");
+}
+
+// Sends the email with a link to /reset-password.
+export async function requestPasswordReset(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  const raw = formData.get("email");
+  const email = typeof raw === "string" ? raw : "";
+  const parsed = forgotPasswordSchema.safeParse({ email });
+  if (!parsed.success) return { errors: fieldErrors(parsed.error), email };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+    redirectTo: `${await siteOrigin()}/reset-password`,
+  });
+  if (error) {
+    // "email_address_not_authorized" means no email service is connected: see DEPLOY.md.
+    console.error(`Password reset email: ${error.code ?? error.name}`);
+    const message = authErrorMessage(error.code);
+    return { errors: { form: message === e.rateLimit ? message : e.emailFailed }, email };
+  }
+  return { checkEmail: true, email: parsed.data.email };
+}
+
+export type ResetState = {
+  errors?: Record<string, string>;
+  /** The link was accepted, and this browser is logged in as its owner. */
+  verified?: boolean;
+  expired?: boolean;
+};
+
+export async function resetPassword(link: ResetLink, prev: ResetState, formData: FormData): Promise<ResetState> {
+  const parsed = resetPasswordSchema.safeParse({ password: formData.get("password") });
+  if (!parsed.success) return { verified: prev.verified, errors: fieldErrors(parsed.error) };
+
+  const supabase = await createClient();
+  if (!prev.verified) {
+    const checked = resetLinkSchema.safeParse(link);
+    if (!checked.success) return { expired: true };
+    const { error } =
+      "token_hash" in checked.data
+        ? await supabase.auth.verifyOtp({ type: "recovery", token_hash: checked.data.token_hash })
+        : await supabase.auth.exchangeCodeForSession(checked.data.code);
+    if (isOutage(error)) return { errors: { form: e.generic } };
+    if (error) return { expired: true };
+  }
+
+  const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
+  // Choosing the old password again is fine: they know it now, and are logged in.
+  if (error?.name === "AuthSessionMissingError") return { expired: true };
+  if (error && error.code !== "same_password") {
+    return { verified: true, errors: { form: authErrorMessage(error.code) } };
+  }
+  // Whoever is logged in elsewhere with the old password is logged out.
+  const { error: othersError } = await supabase.auth.signOut({ scope: "others" });
+  if (othersError) console.error(`Log out other devices: ${othersError.code ?? othersError.name}`);
+  redirect("/dashboard");
 }
 
 export async function logout() {

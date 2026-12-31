@@ -21,7 +21,13 @@ export const sql = <T = Record<string, unknown>>(query: string, values: unknown[
   post<T[]>("/test/sql", { sql: query, values });
 
 // Imitates an outage or a slow connection to Supabase. `{}` is back to normal.
-export const setMode = (mode: { down?: boolean; delay?: number }) => post("/test/mode", mode);
+export const setMode = (mode: { down?: boolean; delay?: number; noEmail?: boolean }) => post("/test/mode", mode);
+
+export type Mail = { email: string; redirect_to: string; token_hash: string; code: string };
+
+// The password reset emails sent to one address.
+export const mailsTo = async (email: string) =>
+  (await post<Mail[]>("/test/mails", {})).filter((mail) => mail.email === email);
 
 export type BotCall = { method: string; text?: string; chat_id?: number; secret_token?: string; url?: string };
 
@@ -53,11 +59,15 @@ export async function createShop(name = "Abebe Barber"): Promise<Shop> {
   return { id, slug, name, email, serviceId };
 }
 
-export async function logIn(page: Page, shop: Shop) {
+export async function tryLogIn(page: Page, email: string, password = PASSWORD) {
   await page.goto("/login");
-  await page.getByLabel("Email").fill(shop.email);
-  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Log in" }).click();
+}
+
+export async function logIn(page: Page, shop: Shop) {
+  await tryLogIn(page, shop.email);
   await expect(page.getByRole("heading", { name: "Bookings", exact: true })).toBeVisible();
 }
 

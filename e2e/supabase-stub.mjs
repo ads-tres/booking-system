@@ -2,7 +2,7 @@
 // It runs the real migrations, so the security rules and create_booking() are the real
 // ones. Only the web layer (login and the REST API) is imitated, and only the parts this
 // app uses. Data lives in memory and is gone when the server stops.
-import { randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import http from "node:http";
 import { createLocalDb } from "../supabase/tests/local-db.mjs";
 
@@ -18,6 +18,20 @@ const db = await createLocalDb({ parsers: { 1082: (value) => value } });
 /** @type {Map<string, { id: string, password: string }>} */
 const accounts = new Map();
 
+// The reset emails, newest last. Each holds both kinds of link Supabase can send.
+/** @type {{ email: string, redirect_to: string, token_hash: string, code: string, challenge: string, used: boolean }[]} */
+const mails = [];
+
+function openMail(find) {
+  const mail = mails.find((m) => !m.used && find(m));
+  if (mail) mail.used = true;
+  return mail && [200, session(accounts.get(mail.email).id, mail.email)];
+}
+
+// Logins that were ended from another device.
+/** @type {Map<string, { user: string, ended: boolean }>} */
+const logins = new Map();
+
 const base64 = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
 
 const publicUser = (id, email) => ({
@@ -32,9 +46,11 @@ const publicUser = (id, email) => ({
 
 function session(id, email) {
   const expires_at = Math.floor(Date.now() / 1000) + 3600;
+  const session_id = randomUUID();
+  logins.set(session_id, { user: id, ended: false });
   return {
     // Not signed: this server only reads the user id back out.
-    access_token: `${base64({ alg: "none" })}.${base64({ sub: id, email, exp: expires_at })}.test`,
+    access_token: `${base64({ alg: "none" })}.${base64({ sub: id, email, session_id, exp: expires_at })}.test`,
     refresh_token: randomUUID(),
     token_type: "bearer",
     expires_in: 3600,
@@ -47,17 +63,43 @@ function session(id, email) {
 function caller(req) {
   const parts = (req.headers.authorization ?? "").split(".");
   if (parts.length !== 3) return null;
-  const { sub, email } = JSON.parse(Buffer.from(parts[1], "base64url").toString());
-  return { id: sub, email };
+  const { sub, email, session_id } = JSON.parse(Buffer.from(parts[1], "base64url").toString());
+  return { id: sub, email, session_id };
 }
 
-async function auth(req, path, body) {
+async function auth(req, url, body) {
+  const path = url.pathname.slice("/auth/v1".length);
   if (path === "/signup") {
     if (accounts.has(body.email)) return [422, { code: "user_already_exists", message: "exists" }];
     const id = randomUUID();
     accounts.set(body.email, { id, password: body.password });
     await db.query("insert into auth.users values ($1)", [id]);
     return [200, session(id, body.email)];
+  }
+  if (path === "/recover") {
+    // Like Supabase: the answer is the same when there is no such account.
+    if (!accounts.has(body.email)) return [200, {}];
+    if (mode.noEmail) return [400, { code: "email_address_not_authorized", message: "not authorized" }];
+    mails.push({
+      email: body.email,
+      redirect_to: url.searchParams.get("redirect_to"),
+      token_hash: `pkce_${randomBytes(28).toString("hex")}`,
+      code: randomUUID(),
+      challenge: body.code_challenge,
+      used: false,
+    });
+    return [200, {}];
+  }
+  if (path === "/verify" && body.type === "recovery") {
+    return openMail((m) => m.token_hash === body.token_hash) ?? [403, { code: "otp_expired", message: "expired" }];
+  }
+  if (path === "/token" && url.searchParams.get("grant_type") === "pkce") {
+    // Only the browser that asked for the email knows the verifier.
+    const challenge = createHash("sha256").update(body.code_verifier).digest("base64url");
+    return (
+      openMail((m) => m.code === body.auth_code && m.challenge === challenge) ??
+      [400, { code: "bad_code_verifier", message: "wrong browser" }]
+    );
   }
   if (path === "/token") {
     const account = accounts.get(body.email);
@@ -68,9 +110,25 @@ async function auth(req, path, body) {
   }
   if (path === "/user") {
     const user = caller(req);
-    return user ? [200, publicUser(user.id, user.email)] : [401, { code: "no_authorization", message: "no" }];
+    if (!user) return [401, { code: "no_authorization", message: "no" }];
+    if (logins.get(user.session_id).ended) return [403, { code: "session_not_found", message: "ended" }];
+    if (req.method === "PUT") {
+      const account = accounts.get(user.email);
+      if (body.password === "password123") return [422, { code: "weak_password", message: "weak" }];
+      if (body.password === account.password) return [422, { code: "same_password", message: "same" }];
+      account.password = body.password;
+    }
+    return [200, publicUser(user.id, user.email)];
   }
-  if (path === "/logout") return [204, null];
+  if (path === "/logout") {
+    const user = caller(req);
+    if (url.searchParams.get("scope") === "others") {
+      for (const [id, login] of logins) {
+        if (login.user === user.id && id !== user.session_id) login.ended = true;
+      }
+    }
+    return [204, null];
+  }
   return [404, { message: `Not imitated: ${path}` }];
 }
 
@@ -174,7 +232,7 @@ function bot(method, body) {
 // ---------------------------------------------------------------------------
 
 // Set by the tests: { down: true } imitates an outage, { delay: 2000 } a slow connection.
-let mode = { down: false, delay: 0 };
+let mode = { down: false, delay: 0, noEmail: false };
 
 const server = http.createServer(async (req, res) => {
   let text = "";
@@ -187,7 +245,8 @@ const server = http.createServer(async (req, res) => {
 
   // Only for the tests.
   if (url.pathname === "/test/ready") return send(200, true);
-  if (url.pathname === "/test/mode") return send(200, (mode = { down: false, delay: 0, ...JSON.parse(text) }));
+  if (url.pathname === "/test/mode") return send(200, (mode = { down: false, delay: 0, noEmail: false, ...JSON.parse(text) }));
+  if (url.pathname === "/test/mails") return send(200, mails);
   if (url.pathname === "/test/telegram") {
     const change = JSON.parse(text);
     if (change.calls) telegram = { blocked: false, ...change };
@@ -209,7 +268,10 @@ const server = http.createServer(async (req, res) => {
   if (mode.down) return send(503, { message: "Service unavailable" });
 
   const body = text ? JSON.parse(text) : {};
-  if (url.pathname.startsWith("/auth/v1/")) return send(...(await auth(req, url.pathname.slice(8), body)));
+  if (url.pathname.startsWith("/auth/v1/")) {
+    // With this header the app reads the error codes, as with the real Supabase.
+    return send(...(await auth(req, url, body)), { "x-supabase-api-version": "2024-01-01" });
+  }
   const [status, data] = await rest(req, url, body);
   const count = Array.isArray(data) ? data.length : 0;
   send(status, data, { "content-range": `0-${count}/${count}` });
