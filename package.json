@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
+    "setup-sql": "node supabase/build-setup.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {

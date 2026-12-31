@@ -43,8 +43,11 @@ Full spec: "Booking system: project spec for Claude Code" (Claude doc).
 - src/lib/public-booking.ts  data for the public pages (never reads the session)
 - src/proxy.ts        session refresh + guards /dashboard and /onboarding
 - Cache Components is on: anything reading cookies/session goes inside <Suspense>
-- supabase/migrations SQL migrations (run in Supabase SQL Editor)
+- supabase/migrations SQL migrations. A new table needs "grant" lines and a security rule:
+                      Supabase gives the app no access by itself
 - supabase/check-setup.sql  shows which migrations have run; add a row for each new one
+- supabase/setup.sql  all migrations in one file, for the Supabase SQL Editor. Generated:
+                      run npm run setup-sql after adding a migration
 - src/lib/env.ts      checks the Supabase settings; next.config.ts runs it in every build
 - DEPLOY.md           how the site is put online (Vercel + Supabase)
 - src/app/(auth)/     login, signup, forgot-password and reset-password; actions.ts for all

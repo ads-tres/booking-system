@@ -25,6 +25,13 @@ describe("check-setup.sql", () => {
     }
   });
 
+  it("notices missing permissions on old and new Supabase projects", async () => {
+    for (const openTables of [false, true]) {
+      const db = await createLocalDb({}, migrations.length - 1, openTables);
+      expect((await statuses(db)).at(-2)).toBe("MISSING");
+    }
+  });
+
   it("notices a table without security rules", async () => {
     const db = await createLocalDb();
     await db.exec("alter table public.bookings disable row level security");

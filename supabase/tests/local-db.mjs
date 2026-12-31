@@ -16,8 +16,10 @@ export const migrations = readdirSync(MIGRATIONS)
 /**
  * @param {import("@electric-sql/pglite").PGliteOptions} [options]
  * @param {number} [count] how many migrations to run; all of them by default
+ * @param {boolean} [openTables] imitate a project from before 30 October 2026, when
+ *   Supabase let the app use every new table without being asked
  */
-export async function createLocalDb(options = {}, count = migrations.length) {
+export async function createLocalDb(options = {}, count = migrations.length, openTables = false) {
   const db = new PGlite({ ...options, extensions: { btree_gist } });
   await db.exec(`
     create role anon nologin;
@@ -30,7 +32,7 @@ export async function createLocalDb(options = {}, count = migrations.length) {
     grant usage on schema public, auth to anon, authenticated;
     grant execute on function auth.uid() to anon, authenticated;
     -- Same defaults Supabase sets for new objects in public.
-    alter default privileges in schema public grant all on tables to anon, authenticated;
+    ${openTables ? "alter default privileges in schema public grant all on tables to anon, authenticated;" : ""}
     alter default privileges in schema public grant all on functions to anon, authenticated;
   `);
   for (const sql of migrations.slice(0, count)) await db.exec(sql);

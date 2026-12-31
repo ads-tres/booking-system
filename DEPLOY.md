@@ -7,11 +7,12 @@ About 20 minutes. You need your Supabase project, and a free Vercel account
 
 In the Supabase dashboard, open **SQL Editor > New query**.
 
-1. Paste `supabase/check-setup.sql` and run it. It only reads.
-2. For each row that says MISSING, paste that file and run it, from top to bottom.
-3. Run the check again. Every row should say OK.
+1. Open [`supabase/setup.sql`](supabase/setup.sql) on GitHub and tap **Copy raw file**.
+2. Paste it and press **Run**. If Supabase warns about the query, confirm it.
+3. Every row in the result should say OK.
 
-Running a file twice does no harm. Supabase may show an error, but nothing is lost.
+It only adds what is missing and keeps all data, so you can run it again at any time. If it
+shows an error instead, nothing was changed.
 
 ## 2. Let owners sign up
 
@@ -137,7 +138,8 @@ it changes the links.
 ---
 
 From now on, every change merged into `main` goes online by itself. Database changes do
-not: run new files from `supabase/migrations` yourself, before merging.
+not: when a change adds a file to `supabase/migrations`, run `supabase/setup.sql` again
+before merging.
 
 ## Before real businesses depend on it
 

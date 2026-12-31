@@ -319,7 +319,7 @@ describe("breaks and closed dates", () => {
         holiday,
       ]);
     await expectError(as(owner(OWNER_B), add), /row-level security/);
-    await expectError(as(anon, add), /row-level security/);
+    await expectError(as(anon, add), /permission denied/);
   });
 
   it("refuses bookings on a closed date", async () => {

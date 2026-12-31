@@ -1,6 +1,6 @@
 -- Shows which migrations have been run. It only reads; it changes nothing.
 -- Supabase dashboard -> SQL Editor -> New query -> paste -> Run.
--- Every row should say OK. If one says MISSING, run that file, then this check again.
+-- Every row should say OK. If one says MISSING, run setup.sql: it adds what is missing.
 
 select step, case when ok then 'OK' else 'MISSING' end as status
 from (values
@@ -18,7 +18,11 @@ from (values
       )),
   (5, 'migrations/20261231030000_telegram_alerts.sql',
       to_regclass('public.telegram_links') is not null),
-  (6, 'Security rules are on for every table',
+  (6, 'migrations/20261231040000_table_permissions.sql',
+      has_table_privilege('anon', to_regclass('public.closed_dates'), 'select')
+      and has_table_privilege('authenticated', to_regclass('public.telegram_links'), 'insert')
+      and not has_table_privilege('anon', to_regclass('public.businesses'), 'insert')),
+  (7, 'Security rules are on for every table',
       to_regclass('public.bookings') is not null and not exists (
         select from pg_class
         where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity
