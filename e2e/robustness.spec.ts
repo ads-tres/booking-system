@@ -131,7 +131,7 @@ test("losing the internet never loses what an owner typed", async ({ page, conte
   async function pressTwice(button: string, whileOffline: () => Promise<void>, beforeRetry?: () => Promise<void>) {
     await context.setOffline(true);
     await page.getByRole("button", { name: button }).click();
-    await expect(page.getByText("Could not connect.")).toBeVisible();
+    await expect(page.getByText("Could not connect.").filter({ visible: true })).toBeVisible();
     await whileOffline();
     await context.setOffline(false);
     await beforeRetry?.();

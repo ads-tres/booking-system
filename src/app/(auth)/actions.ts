@@ -60,7 +60,10 @@ export async function login(_prev: AuthState, formData: FormData): Promise<AuthS
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) return { errors: { form: authErrorMessage(error.code) }, email };
 
-  redirect(safeNextPath(formData.get("next")));
+  // On a slow connection "Log in" can be tapped before the hidden field has arrived. The
+  // page's own address says the same.
+  const page = URL.parse((await headers()).get("referer") ?? "");
+  redirect(safeNextPath(formData.get("next") ?? page?.searchParams.get("next")));
 }
 
 export async function signup(_prev: AuthState, formData: FormData): Promise<AuthState> {
