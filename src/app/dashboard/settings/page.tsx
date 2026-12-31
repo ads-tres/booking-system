@@ -6,6 +6,8 @@ import { SettingsForm } from "./settings-form";
 
 const t = strings.settings;
 
+export const metadata = { title: t.title };
+
 export default async function SettingsPage() {
   const { business } = await requireBusiness();
   return (

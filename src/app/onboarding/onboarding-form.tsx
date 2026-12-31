@@ -4,12 +4,20 @@ import { useActionState, useState } from "react";
 import { createBusiness, type OnboardingState } from "./actions";
 import { Field, FormError, SubmitButton } from "@/components/ui";
 import { slugify } from "@/lib/slug";
+import { orElse } from "@/lib/or-else";
 import { strings } from "@/lib/strings";
 
 const t = strings.onboarding;
 
 export function OnboardingForm({ host }: { host: string }) {
-  const [state, action, pending] = useActionState<OnboardingState, FormData>(createBusiness, {});
+  const [state, action, pending] = useActionState<OnboardingState, FormData>(
+    (prev, formData) =>
+      orElse(() => createBusiness(prev, formData), {
+        errors: { form: strings.common.offline },
+        values: Object.fromEntries(formData) as Record<string, string>,
+      }),
+    {},
+  );
   const [name, setName] = useState(state.values?.name ?? "");
   const [slug, setSlug] = useState(state.values?.slug ?? "");
   const [slugEdited, setSlugEdited] = useState(false);

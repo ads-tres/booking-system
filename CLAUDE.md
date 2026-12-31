@@ -11,7 +11,7 @@ Full spec: "Booking system: project spec for Claude Code" (Claude doc).
 - Tailwind CSS
 - Supabase (Postgres, Auth, row level security)
 - Zod for validation, date-fns + date-fns-tz for time
-- Vitest (unit), Playwright (end to end, added later)
+- Vitest (unit), Playwright (end to end)
 
 ## Rules
 - Mobile first: design for a 360px-wide screen first.
@@ -44,11 +44,17 @@ Full spec: "Booking system: project spec for Claude Code" (Claude doc).
 - src/proxy.ts        session refresh + guards /dashboard and /onboarding
 - Cache Components is on: anything reading cookies/session goes inside <Suspense>
 - supabase/migrations SQL migrations (run in Supabase SQL Editor)
-- supabase/tests      schema and security tests (PGlite)
+- supabase/tests      schema and security tests (PGlite); local-db.mjs is shared with e2e
+- e2e/                Playwright tests; supabase-stub.mjs runs the real migrations
+- src/lib/or-else.ts  wrap server actions called from forms, so losing the internet
+                      shows a message and keeps what was typed
+- error.tsx / loading.tsx  loaders throw on database errors; never show "empty" instead
+- A Suspense fallback must never be a usable form: what people type in it is lost
 
 ## Commands
 - npm run dev    start dev server
 - npm run test   run Vitest
+- npm run test:e2e  run Playwright (builds the app; uses a local stand-in, never Supabase)
 - npm run lint   run ESLint
 - npm run build  production build
 
@@ -61,7 +67,7 @@ Full spec: "Booking system: project spec for Claude Code" (Claude doc).
 - [x] 6. Slot logic
 - [x] 7. Booking page
 - [x] 8. Dashboard (with add booking and settings)
-- [ ] 9. Polish
+- [x] 9. Polish
 - [ ] 10. Deploy
 
 ## Agreed additions to the spec

@@ -1,11 +1,9 @@
 // Runs the real migration on PGlite (Postgres in WebAssembly) with a small
 // stand-in for Supabase's auth schema and roles, then checks the security rules.
-import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
-import { PGlite } from "@electric-sql/pglite";
-import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
+import type { PGlite } from "@electric-sql/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
 import { getAvailableSlots, type WorkingHours } from "@/lib/slots";
+import { createLocalDb } from "./local-db.mjs";
 
 const OWNER_A = "11111111-1111-1111-1111-111111111111";
 const OWNER_B = "22222222-2222-2222-2222-222222222222";
@@ -61,27 +59,8 @@ async function expectError(p: Promise<unknown>, match: RegExp) {
 }
 
 beforeAll(async () => {
-  db = new PGlite({ extensions: { btree_gist } });
-  await db.exec(`
-    create role anon nologin;
-    create role authenticated nologin;
-    create schema auth;
-    create table auth.users (id uuid primary key);
-    create function auth.uid() returns uuid language sql stable as $$
-      select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
-    $$;
-    grant usage on schema public, auth to anon, authenticated;
-    grant execute on function auth.uid() to anon, authenticated;
-    -- Same defaults Supabase sets for new objects in public.
-    alter default privileges in schema public grant all on tables to anon, authenticated;
-    alter default privileges in schema public grant all on functions to anon, authenticated;
-    insert into auth.users values ('${OWNER_A}'), ('${OWNER_B}');
-  `);
-
-  const dir = join(__dirname, "..", "migrations");
-  for (const file of readdirSync(dir).sort()) {
-    await db.exec(readFileSync(join(dir, file), "utf8"));
-  }
+  db = await createLocalDb();
+  await db.exec(`insert into auth.users values ('${OWNER_A}'), ('${OWNER_B}');`);
 
   await as(owner(OWNER_A), async () => {
     const b = await db.query<{ id: string }>(

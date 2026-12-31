@@ -5,6 +5,8 @@ import { bookAsOwner } from "./actions";
 
 const t = strings.addBooking;
 
+export const metadata = { title: t.title };
+
 export default async function AddBookingPage({ searchParams }: PageProps<"/dashboard/bookings/new">) {
   const query = await searchParams;
   const { business } = await requireBusiness();

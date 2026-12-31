@@ -5,7 +5,7 @@ import { requireBusiness } from "@/lib/owner";
 import { strings } from "@/lib/strings";
 import { DashboardNav } from "./nav";
 
-// The frame is static and loads instantly; parts that read the session stream in.
+// The frame is static and loads instantly; the page streams in (see loading.tsx).
 export default function DashboardLayout({ children }: LayoutProps<"/dashboard">) {
   return (
     <div className="flex flex-1 flex-col bg-neutral-50">
@@ -28,9 +28,7 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
         </div>
         <DashboardNav />
       </header>
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">
-        <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
-      </main>
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">{children}</main>
     </div>
   );
 }
@@ -38,13 +36,4 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
 async function BusinessName() {
   const { business } = await requireBusiness();
   return <span className="block truncate font-semibold text-neutral-900">{business.name}</span>;
-}
-
-function PageSkeleton() {
-  return (
-    <div className="space-y-4" aria-busy="true">
-      <div className="h-8 w-2/3 animate-pulse rounded bg-neutral-200" />
-      <div className="h-14 animate-pulse rounded-xl bg-neutral-200" />
-    </div>
-  );
 }

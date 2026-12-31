@@ -2,6 +2,15 @@
 export const strings = {
   appName: "Qetero",
   tagline: "Online booking for small businesses",
+  common: {
+    errorTitle: "Something went wrong",
+    errorBody: "We could not load this page. Check your internet and try again.",
+    retry: "Try again",
+    offline: "Could not connect. Check your internet and try again.",
+    notFoundTitle: "Page not found",
+    notFoundBody: "Check the link and try again.",
+    home: "Go to the home page",
+  },
   landing: {
     heroTitle: "Stop missing bookings.",
     heroBody:
@@ -104,7 +113,6 @@ export const strings = {
     noneUpcoming: "No upcoming bookings yet.",
     showMore: "Show more",
     shareHint: "Share this link so customers can book.",
-    loadError: "Could not load your bookings. Refresh the page to try again.",
     yourLink: "Your booking link",
     copy: "Copy",
     copied: "Copied",
@@ -161,6 +169,7 @@ export const strings = {
     duration: "Duration (minutes)",
     durationPlaceholder: "30",
     durationQuick: [15, 30, 45, 60, 90, 120],
+    durationQuickLabel: "Common durations",
     add: "Add service",
     adding: "Adding...",
     save: "Save",
@@ -195,7 +204,6 @@ export const strings = {
     saving: "Saving...",
     saved: "Hours saved.",
     fixErrors: "Some days need fixing. Check the messages in red above.",
-    loadError: "Could not load your hours. Refresh the page to try again.",
     existingBookings: "Changing your hours does not cancel bookings you already have.",
   },
   closedDates: {
@@ -246,9 +254,6 @@ export const strings = {
     },
     notFoundTitle: "Booking page not found",
     notFoundBody: "Check the link, or ask the business to send it again.",
-    errorTitle: "Something went wrong",
-    errorBody: "We could not load this page. Check your internet and try again.",
-    retry: "Try again",
   },
   confirmation: {
     metaTitle: "Your booking",

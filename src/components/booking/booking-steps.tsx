@@ -8,7 +8,7 @@ import { strings } from "@/lib/strings";
 import { formatEthiopianTime, formatTime, todayIn } from "@/lib/time";
 import { BookingForm } from "./booking-form";
 import { DayPicker } from "./day-picker";
-import { LinkPending } from "./link-pending";
+import { LinkPending } from "@/components/link-pending";
 
 const t = strings.booking;
 

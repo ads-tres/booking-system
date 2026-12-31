@@ -3,6 +3,7 @@
 import { useActionState, useState, useTransition } from "react";
 import { addClosedDate, removeClosedDate, type ClosedDateFormState } from "./actions";
 import { Field, SubmitButton } from "@/components/ui";
+import { orElse } from "@/lib/or-else";
 import { strings } from "@/lib/strings";
 
 const t = strings.closedDates;
@@ -10,7 +11,10 @@ const t = strings.closedDates;
 type ClosedDate = { id: string; label: string };
 
 export function ClosedDates({ dates, today }: { dates: ClosedDate[]; today: string }) {
-  const [state, action, pending] = useActionState<ClosedDateFormState, FormData>(addClosedDate, {});
+  const [state, action, pending] = useActionState<ClosedDateFormState, FormData>(
+    (prev, formData) => orElse(() => addClosedDate(prev, formData), { error: strings.common.offline }),
+    {},
+  );
 
   return (
     <section className="space-y-4">
@@ -59,7 +63,7 @@ function ClosedDateRow({ date }: { date: ClosedDate }) {
   const remove = () => {
     setError(undefined);
     startTransition(async () => {
-      const r = await removeClosedDate(date.id);
+      const r = await orElse(() => removeClosedDate(date.id), { error: strings.common.offline });
       if (r.error) setError(r.error);
     });
   };
@@ -73,7 +77,7 @@ function ClosedDateRow({ date }: { date: ClosedDate }) {
           disabled={busy}
           onClick={remove}
           aria-label={t.removeLabel(date.label)}
-          className="rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50"
+          className="rounded-lg px-3 py-2.5 text-sm text-red-600 hover:bg-red-50"
         >
           {t.remove}
         </button>

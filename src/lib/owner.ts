@@ -1,5 +1,6 @@
 import "server-only";
 import { redirect } from "next/navigation";
+import { isOutage } from "@/lib/supabase/outage";
 import { createClient } from "@/lib/supabase/server";
 
 export type Business = {
@@ -12,19 +13,23 @@ export type Business = {
 };
 
 // The logged-in owner and their business (null if not set up yet).
-// Redirects to /login when nobody is logged in.
+// Redirects to /login when nobody is logged in. Throws (see error.tsx) when Supabase
+// can't answer, so an outage never looks like "logged out" or "no business yet".
 export async function getOwner() {
   const supabase = await createClient();
   const {
     data: { user },
+    error: authError,
   } = await supabase.auth.getUser();
+  if (isOutage(authError)) throw new Error("Could not check the login");
   if (!user) redirect("/login");
 
-  const { data: business } = await supabase
+  const { data: business, error } = await supabase
     .from("businesses")
     .select("id, name, slug, phone, address, timezone")
     .eq("owner_id", user.id)
     .maybeSingle<Business>();
+  if (error) throw new Error(`Could not load business: ${error.message}`);
 
   return { supabase, user, business };
 }

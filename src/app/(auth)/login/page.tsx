@@ -1,17 +1,30 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { AuthShell } from "@/components/ui";
+import { AuthShell, FormError } from "@/components/ui";
 import { strings } from "@/lib/strings";
 import { LoginForm } from "./login-form";
 
 const t = strings.auth;
 
+export const metadata = { title: t.loginTitle };
+
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <AuthShell title={t.loginTitle} subtitle={t.loginSubtitle}>
-      <Suspense fallback={<LoginForm />}>
-        <LoginFormWithParams searchParams={searchParams} />
-      </Suspense>
+      {/* The form itself never waits for the link's parameters. If it were swapped for
+          another copy, someone on a slow phone would lose what they already typed. */}
+      <LoginForm
+        nextField={
+          <Suspense fallback={null}>
+            <NextField searchParams={searchParams} />
+          </Suspense>
+        }
+        notice={
+          <Suspense fallback={null}>
+            <LinkNotice searchParams={searchParams} />
+          </Suspense>
+        }
+      />
       <p className="mt-6 text-center text-sm text-neutral-600">
         {t.noAccount}{" "}
         <Link href="/signup" className="font-semibold text-brand-700 hover:underline">
@@ -22,9 +35,14 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
   );
 }
 
-async function LoginFormWithParams({ searchParams }: Pick<PageProps<"/login">, "searchParams">) {
-  const params = await searchParams;
-  const next = typeof params.next === "string" ? params.next : undefined;
-  const initialError = params.error === "link" ? t.errors.linkExpired : undefined;
-  return <LoginForm next={next} initialError={initialError} />;
+type Params = Pick<PageProps<"/login">, "searchParams">;
+
+async function NextField({ searchParams }: Params) {
+  const { next } = await searchParams;
+  return typeof next === "string" ? <input type="hidden" name="next" value={next} /> : null;
+}
+
+async function LinkNotice({ searchParams }: Params) {
+  const { error } = await searchParams;
+  return error === "link" ? <FormError message={t.errors.linkExpired} /> : null;
 }

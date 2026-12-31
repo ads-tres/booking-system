@@ -3,12 +3,20 @@
 import { useActionState } from "react";
 import { signup, type AuthState } from "../actions";
 import { Field, FormError, SubmitButton } from "@/components/ui";
+import { orElse } from "@/lib/or-else";
 import { strings } from "@/lib/strings";
 
 const t = strings.auth;
 
 export function SignupForm() {
-  const [state, action, pending] = useActionState<AuthState, FormData>(signup, {});
+  const [state, action, pending] = useActionState<AuthState, FormData>(
+    (prev, formData) =>
+      orElse(() => signup(prev, formData), {
+        errors: { form: strings.common.offline },
+        email: String(formData.get("email") ?? ""),
+      }),
+    {},
+  );
 
   if (state.checkEmail && state.email) {
     return (

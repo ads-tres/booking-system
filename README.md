@@ -13,9 +13,14 @@ working hours and bookings from a dashboard.
 
 ## Scripts
 
-- `npm run dev`    development server
-- `npm run test`   unit tests (Vitest)
-- `npm run lint`   ESLint
-- `npm run build`  production build
+- `npm run dev`       development server
+- `npm run test`      unit tests (Vitest)
+- `npm run test:e2e`  browser tests (Playwright)
+- `npm run lint`      ESLint
+- `npm run build`     production build
+
+The browser tests take about a minute. They build the app and run it against a
+small stand-in on your computer, so they never touch your Supabase project.
+Before the first run, install the test browser: `npx playwright install chromium`
 
 See `CLAUDE.md` for project rules and build progress.

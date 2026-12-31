@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { saveHours, type HoursFormState } from "./actions";
 import { Field, FormError, SubmitButton } from "@/components/ui";
+import { orElse } from "@/lib/or-else";
 import { strings } from "@/lib/strings";
 
 const t = strings.hours;
@@ -25,7 +26,7 @@ export function HoursForm({ initial }: { initial: DayHours[] }) {
   const [edited, setEdited] = useState(false);
   const [state, action, pending] = useActionState<HoursFormState, FormData>((prev, formData) => {
     setEdited(false);
-    return saveHours(prev, formData);
+    return orElse(() => saveHours(prev, formData), { errors: { form: strings.common.offline } });
   }, {});
 
   const change = (day: number, patch: Partial<DayHours>) => {

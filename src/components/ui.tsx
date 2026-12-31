@@ -1,12 +1,12 @@
 import Link from "next/link";
-import type { ComponentProps, ReactNode } from "react";
+import { useId, type ComponentProps, type ReactNode } from "react";
 import { strings } from "@/lib/strings";
 
 export function AuthShell({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   return (
     <div className="flex flex-1 flex-col">
-      <header className="mx-auto w-full max-w-md px-4 py-4">
-        <Link href="/" className="text-lg font-bold text-brand-700">
+      <header className="mx-auto w-full max-w-md px-4 py-2">
+        <Link href="/" className="inline-block py-2 text-lg font-bold text-brand-700">
           {strings.appName}
         </Link>
       </header>
@@ -28,7 +28,10 @@ type FieldProps = ComponentProps<"input"> & {
 };
 
 export function Field({ label, name, id, error, hint, prefix, className, ...input }: FieldProps) {
-  const inputId = id ?? name;
+  // Not the name: Next.js keeps the previous page hidden in the document, so two pages
+  // with an "email" field would share an id, and screen readers would read both labels.
+  const uniqueId = useId();
+  const inputId = id ?? uniqueId;
   const describedBy = error ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined;
   return (
     <div className={className}>

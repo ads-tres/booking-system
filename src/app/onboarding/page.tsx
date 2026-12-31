@@ -6,6 +6,8 @@ import { getOwner } from "@/lib/owner";
 import { strings } from "@/lib/strings";
 import { OnboardingForm } from "./onboarding-form";
 
+export const metadata = { title: strings.onboarding.title };
+
 export default function OnboardingPage() {
   return (
     <AuthShell title={strings.onboarding.title} subtitle={strings.onboarding.subtitle}>

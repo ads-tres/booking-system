@@ -1,21 +1,34 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, type ReactNode } from "react";
 import { login, type AuthState } from "../actions";
 import { Field, FormError, SubmitButton } from "@/components/ui";
+import { orElse } from "@/lib/or-else";
 import { strings } from "@/lib/strings";
 
 const t = strings.auth;
 
-export function LoginForm({ next, initialError }: { next?: string; initialError?: string }) {
-  const [state, action, pending] = useActionState<AuthState, FormData>(login, {
-    errors: initialError ? { form: initialError } : undefined,
-  });
+type Props = {
+  /** Hidden field with the page to open after login. */
+  nextField: ReactNode;
+  /** Shown until the form is sent, for example when a confirmation link has expired. */
+  notice: ReactNode;
+};
+
+export function LoginForm({ nextField, notice }: Props) {
+  const [state, action, pending] = useActionState<AuthState, FormData>(
+    (prev, formData) =>
+      orElse(() => login(prev, formData), {
+        errors: { form: strings.common.offline },
+        email: String(formData.get("email") ?? ""),
+      }),
+    {},
+  );
 
   return (
     <form action={action} className="space-y-4" noValidate>
-      <FormError message={state.errors?.form} />
-      <input type="hidden" name="next" value={next ?? ""} />
+      {state.errors ? <FormError message={state.errors.form} /> : notice}
+      {nextField}
       <Field
         label={t.email}
         name="email"

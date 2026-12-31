@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { env } from "@/lib/env";
+import { isOutage } from "@/lib/supabase/outage";
 
 const PROTECTED_PREFIXES = ["/dashboard", "/onboarding"];
 const AUTH_PAGES = ["/login", "/signup"];
@@ -27,7 +28,10 @@ export async function updateSession(request: NextRequest) {
   // Do not put code between createServerClient and getUser: it refreshes the session.
   const {
     data: { user },
+    error,
   } = await supabase.auth.getUser();
+  // Can't tell who this is right now: let the page show an error with "Try again".
+  if (isOutage(error)) return response;
 
   const { pathname, search } = request.nextUrl;
   const isProtected = PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));

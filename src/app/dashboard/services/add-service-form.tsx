@@ -4,12 +4,20 @@ import { useActionState } from "react";
 import { createService, type ServiceFormState } from "./actions";
 import { ServiceFields } from "./service-fields";
 import { FormError, SubmitButton } from "@/components/ui";
+import { orElse } from "@/lib/or-else";
 import { strings } from "@/lib/strings";
 
 const t = strings.services;
 
 export function AddServiceForm() {
-  const [state, action, pending] = useActionState<ServiceFormState, FormData>(createService, {});
+  const [state, action, pending] = useActionState<ServiceFormState, FormData>(
+    (prev, formData) =>
+      orElse(() => createService(prev, formData), {
+        errors: { form: strings.common.offline },
+        values: Object.fromEntries(formData) as Record<string, string>,
+      }),
+    {},
+  );
 
   return (
     <form action={action} className="space-y-4 rounded-2xl bg-white p-4 shadow-sm" noValidate>

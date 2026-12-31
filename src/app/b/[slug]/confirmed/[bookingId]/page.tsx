@@ -63,7 +63,7 @@ export default async function ConfirmationPage({ params }: PageProps<"/b/[slug]/
               {t.change}{" "}
               <a
                 href={`tel:${booking.business_phone.replaceAll(" ", "")}`}
-                className="font-semibold whitespace-nowrap text-brand-700"
+                className="inline-block py-2 font-semibold whitespace-nowrap text-brand-700"
               >
                 {booking.business_phone}
               </a>

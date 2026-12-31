@@ -53,13 +53,13 @@ export function ServiceFields({ idPrefix, values, errors }: Props) {
           error={errors?.duration_minutes}
         />
       </div>
-      <div className="flex flex-wrap gap-2" aria-label={t.duration}>
+      <div role="group" className="flex flex-wrap gap-2" aria-label={t.durationQuickLabel}>
         {t.durationQuick.map((m) => (
           <button
             key={m}
             type="button"
             onClick={() => setDuration(String(m))}
-            className={`rounded-full border px-3 py-1.5 text-sm ${
+            className={`rounded-full border px-3 py-2.5 text-sm ${
               duration === String(m)
                 ? "border-brand-700 bg-brand-700 text-white"
                 : "border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50"

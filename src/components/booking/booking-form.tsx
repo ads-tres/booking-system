@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { Field, FormError, SubmitButton } from "@/components/ui";
 import type { BookingFormState } from "@/lib/create-booking";
+import { orElse } from "@/lib/or-else";
 import { strings } from "@/lib/strings";
 
 const t = strings.booking;
@@ -25,7 +26,12 @@ export function BookingForm({ action: book, forOwner, serviceId, dateLabel, slot
   // Kept here so they survive going back to choose another time.
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [state, action, pending] = useActionState<BookingFormState, FormData>(book, {});
+  const [state, action, pending] = useActionState<BookingFormState, FormData>(
+    (prev, formData) =>
+      // Trying again is safe: the database returns the same booking if the first try got through.
+      orElse(() => book(prev, formData), { start, errors: { form: strings.common.offline } }),
+    {},
+  );
 
   // Undefined again if the time was taken or another day was chosen.
   const slot = slots.find((s) => s.start === start);

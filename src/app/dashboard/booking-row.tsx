@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { setBookingStatus } from "./actions";
 import type { BookingStatus } from "@/lib/agenda";
+import { orElse } from "@/lib/or-else";
 import { strings } from "@/lib/strings";
 
 const t = strings.bookings;
@@ -33,12 +34,12 @@ export function BookingRow({ id, status, time, localTime, customer, phone, servi
   const change = (next: BookingStatus) => {
     setError(undefined);
     startTransition(async () => {
-      const r = await setBookingStatus(id, next);
+      const r = await orElse(() => setBookingStatus(id, next), { error: strings.common.offline });
       if (r.error) setError(r.error);
     });
   };
 
-  const button = "rounded-lg px-3 py-2 text-sm font-medium disabled:opacity-60";
+  const button = "rounded-lg px-3 py-2.5 text-sm font-medium disabled:opacity-60";
 
   return (
     <li className={`rounded-2xl bg-white p-4 shadow-sm ${busy ? "opacity-60" : ""}`}>
@@ -60,12 +61,12 @@ export function BookingRow({ id, status, time, localTime, customer, phone, servi
       <a
         href={`tel:${phone.replaceAll(" ", "")}`}
         aria-label={t.call(customer, phone)}
-        className="inline-block py-1 text-sm font-medium text-brand-700"
+        className="inline-block py-2.5 text-sm font-medium text-brand-700"
       >
         {phone}
       </a>
 
-      <div className="mt-2 flex flex-wrap gap-2 border-t border-neutral-100 pt-3">
+      <div className="mt-1 flex flex-wrap gap-2 border-t border-neutral-100 pt-3">
         {isOpen && isToday && (
           <>
             <button

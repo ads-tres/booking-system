@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { FormError } from "@/components/ui";
 import { groupByDay, type Booking } from "@/lib/agenda";
 import { getBookingUrl } from "@/lib/booking-url";
 import { formatDate } from "@/lib/format";
@@ -12,6 +11,8 @@ import { CopyLink } from "./copy-link";
 import { RefreshOnReturn } from "./refresh-on-return";
 
 const t = strings.dashboard;
+
+export const metadata = { title: t.title };
 
 // Supabase returns at most 1000 rows for one request.
 const PAGE = 100;
@@ -42,7 +43,8 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   ]);
 
   // "No bookings" must never be shown just because loading failed.
-  if (bookings.error || services.error) return <FormError message={t.loadError} />;
+  if (bookings.error) throw new Error(`Could not load bookings: ${bookings.error.message}`);
+  if (services.error) throw new Error(`Could not load services: ${services.error.message}`);
 
   const serviceNames = new Map(services.data.map((s) => [s.id, s.name]));
   const hasMore = bookings.data.length > show;

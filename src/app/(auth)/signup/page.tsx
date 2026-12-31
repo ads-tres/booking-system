@@ -5,6 +5,8 @@ import { SignupForm } from "./signup-form";
 
 const t = strings.auth;
 
+export const metadata = { title: t.signupTitle };
+
 export default function SignupPage() {
   return (
     <AuthShell title={t.signupTitle} subtitle={t.signupSubtitle}>

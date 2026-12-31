@@ -1,4 +1,3 @@
-import { FormError } from "@/components/ui";
 import { formatDate } from "@/lib/format";
 import { requireBusiness } from "@/lib/owner";
 import { strings } from "@/lib/strings";
@@ -7,6 +6,8 @@ import { ClosedDates } from "./closed-dates";
 import { HoursForm, type DayHours } from "./hours-form";
 
 const t = strings.hours;
+
+export const metadata = { title: t.title };
 
 type HoursRow = {
   day_of_week: number;
@@ -39,22 +40,9 @@ export default async function HoursPage() {
       .returns<{ id: string; closed_on: string }[]>(),
   ]);
 
-  const header = (
-    <div>
-      <h1 className="text-2xl font-bold text-neutral-900">{t.title}</h1>
-      <p className="mt-1 text-sm text-neutral-600">{t.subtitle}</p>
-    </div>
-  );
-
   // Never show made-up hours: saving them would replace the real ones.
-  if (hours.error || closedDates.error) {
-    return (
-      <div className="space-y-6">
-        {header}
-        <FormError message={t.loadError} />
-      </div>
-    );
-  }
+  if (hours.error) throw new Error(`Could not load hours: ${hours.error.message}`);
+  if (closedDates.error) throw new Error(`Could not load closed dates: ${closedDates.error.message}`);
 
   const week: DayHours[] = Array.from({ length: 7 }, (_, day) => {
     const row = hours.data.find((h) => h.day_of_week === day);
@@ -72,7 +60,10 @@ export default async function HoursPage() {
   return (
     <div className="space-y-8">
       <div className="space-y-6">
-        {header}
+        <div>
+          <h1 className="text-2xl font-bold text-neutral-900">{t.title}</h1>
+          <p className="mt-1 text-sm text-neutral-600">{t.subtitle}</p>
+        </div>
         <HoursForm initial={week} />
       </div>
       <ClosedDates

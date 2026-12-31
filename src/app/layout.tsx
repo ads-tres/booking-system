@@ -3,7 +3,10 @@ import "./globals.css";
 import { strings } from "@/lib/strings";
 
 export const metadata: Metadata = {
-  title: `${strings.appName} · ${strings.tagline}`,
+  title: {
+    default: `${strings.appName} · ${strings.tagline}`,
+    template: `%s · ${strings.appName}`,
+  },
   description: strings.landing.heroBody,
 };
 

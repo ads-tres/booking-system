@@ -5,6 +5,7 @@ import { deleteService, setServiceActive, updateService, type ServiceFormState }
 import { ServiceFields } from "./service-fields";
 import { FormError } from "@/components/ui";
 import { formatDuration, formatPrice } from "@/lib/format";
+import { orElse } from "@/lib/or-else";
 import { strings } from "@/lib/strings";
 
 const t = strings.services;
@@ -21,7 +22,10 @@ export function ServiceRow({ service }: { service: Service }) {
   const [editing, setEditing] = useState(false);
   // Close the editor as soon as a save succeeds.
   const [state, action, saving] = useActionState<ServiceFormState, FormData>(async (prev, formData) => {
-    const result = await updateService(prev, formData);
+    const result = await orElse(() => updateService(prev, formData), {
+      errors: { form: strings.common.offline },
+      values: Object.fromEntries(formData) as Record<string, string>,
+    });
     if (result.ok) setEditing(false);
     return result;
   }, {});
@@ -69,7 +73,7 @@ export function ServiceRow({ service }: { service: Service }) {
   const run = (fn: () => Promise<{ error?: string }>) => {
     setRowError(undefined);
     startTransition(async () => {
-      const r = await fn();
+      const r = await orElse(fn, { error: strings.common.offline });
       if (r.error) setRowError(r.error);
     });
   };
@@ -78,7 +82,7 @@ export function ServiceRow({ service }: { service: Service }) {
     <li className={`rounded-2xl bg-white p-4 shadow-sm ${busy ? "opacity-60" : ""}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className={`font-semibold ${service.is_active ? "text-neutral-900" : "text-neutral-400"}`}>
+          <p className={`font-semibold break-words ${service.is_active ? "text-neutral-900" : "text-neutral-400"}`}>
             {service.name}
             {!service.is_active && (
               <span className="ml-2 rounded-full bg-neutral-100 px-2 py-0.5 align-middle text-xs font-medium text-neutral-500">
@@ -93,7 +97,7 @@ export function ServiceRow({ service }: { service: Service }) {
         <button
           type="button"
           onClick={() => setEditing(true)}
-          className="shrink-0 rounded-lg px-3 py-1.5 text-sm font-semibold text-brand-700 hover:bg-brand-50"
+          className="shrink-0 rounded-lg px-3 py-2.5 text-sm font-semibold text-brand-700 hover:bg-brand-50"
         >
           {t.edit}
         </button>
@@ -104,7 +108,7 @@ export function ServiceRow({ service }: { service: Service }) {
           type="button"
           disabled={busy}
           onClick={() => run(() => setServiceActive(service.id, !service.is_active))}
-          className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-50"
+          className="rounded-lg border border-neutral-300 px-3 py-2.5 text-sm text-neutral-700 hover:bg-neutral-50"
         >
           {service.is_active ? t.hide : t.show}
         </button>
@@ -114,7 +118,7 @@ export function ServiceRow({ service }: { service: Service }) {
           onClick={() => {
             if (confirm(t.deleteConfirm(service.name))) run(() => deleteService(service.id));
           }}
-          className="rounded-lg px-3 py-1.5 text-sm text-red-600 hover:bg-red-50"
+          className="rounded-lg px-3 py-2.5 text-sm text-red-600 hover:bg-red-50"
         >
           {t.delete}
         </button>

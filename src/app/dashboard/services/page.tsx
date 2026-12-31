@@ -3,18 +3,20 @@ import { strings } from "@/lib/strings";
 import { AddServiceForm } from "./add-service-form";
 import { ServiceRow, type Service } from "./service-row";
 
+export const metadata = { title: strings.services.title };
+
 const t = strings.services;
 
 export default async function ServicesPage() {
   const { supabase, business } = await requireBusiness();
-  const { data } = await supabase
+  const { data: services, error } = await supabase
     .from("services")
     .select("id, name, price, duration_minutes, is_active")
     .eq("business_id", business.id)
     .order("is_active", { ascending: false })
     .order("created_at", { ascending: true })
     .returns<Service[]>();
-  const services = data ?? [];
+  if (error) throw new Error(`Could not load services: ${error.message}`);
   const anyHidden = services.some((s) => !s.is_active);
 
   return (

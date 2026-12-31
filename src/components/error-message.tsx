@@ -2,9 +2,10 @@
 
 import { strings } from "@/lib/strings";
 
-const t = strings.booking;
+const t = strings.common;
 
-export default function BookingError({ retry }: { error: unknown; retry: () => void }) {
+// Shown by the error.tsx files when a page could not load.
+export function ErrorMessage({ retry }: { retry: () => void }) {
   return (
     <div className="pt-10 text-center" role="alert">
       <h1 className="text-2xl font-bold text-neutral-900">{t.errorTitle}</h1>

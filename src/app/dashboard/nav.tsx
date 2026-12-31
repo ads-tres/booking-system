@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { LinkPending } from "@/components/link-pending";
 import { strings } from "@/lib/strings";
 
 const links = [
@@ -24,13 +25,14 @@ export function DashboardNav() {
             key={l.href}
             href={l.href}
             aria-current={active ? "page" : undefined}
-            className={`border-b-2 px-3 py-2.5 text-sm font-medium whitespace-nowrap ${
+            className={`relative border-b-2 px-3 py-2.5 text-sm font-medium whitespace-nowrap ${
               active
                 ? "border-brand-700 text-brand-700"
                 : "border-transparent text-neutral-600 hover:text-neutral-900"
             }`}
           >
             {l.label}
+            <LinkPending />
           </Link>
         );
       })}

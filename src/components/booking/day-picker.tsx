@@ -2,7 +2,7 @@ import { format, parseISO } from "date-fns";
 import Link from "next/link";
 import { formatDate } from "@/lib/format";
 import { strings } from "@/lib/strings";
-import { LinkPending } from "./link-pending";
+import { LinkPending } from "@/components/link-pending";
 
 const t = strings.booking;
 

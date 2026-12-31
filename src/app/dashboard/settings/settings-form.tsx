@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { saveSettings, type SettingsFormState } from "./actions";
 import { Field, FormError, SubmitButton } from "@/components/ui";
+import { orElse } from "@/lib/or-else";
 import { strings } from "@/lib/strings";
 
 const t = strings.settings;
@@ -16,7 +17,7 @@ export function SettingsForm({ initial, host }: { initial: Values; host: string 
   const [edited, setEdited] = useState(false);
   const [state, action, pending] = useActionState<SettingsFormState, FormData>((prev, formData) => {
     setEdited(false);
-    return saveSettings(prev, formData);
+    return orElse(() => saveSettings(prev, formData), { errors: { form: strings.common.offline } });
   }, {});
 
   const change = (patch: Partial<Values>) => {

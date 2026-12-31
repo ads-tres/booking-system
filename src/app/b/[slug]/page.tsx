@@ -22,11 +22,11 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
     <div className="space-y-6">
       <header>
         <h1 className="text-2xl font-bold break-words text-neutral-900">{business.name}</h1>
-        {business.address && <p className="mt-1 text-neutral-600">{business.address}</p>}
+        {business.address && <p className="mt-1 break-words text-neutral-600">{business.address}</p>}
         {business.phone && (
           <a
             href={`tel:${business.phone.replaceAll(" ", "")}`}
-            className="inline-block py-1 font-medium text-brand-700"
+            className="inline-block py-2 font-medium text-brand-700"
           >
             {business.phone}
           </a>
