@@ -8,8 +8,16 @@ import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
 
 const MIGRATIONS = join(dirname(fileURLToPath(import.meta.url)), "..", "migrations");
 
-/** @param {import("@electric-sql/pglite").PGliteOptions} [options] */
-export async function createLocalDb(options = {}) {
+/** Every migration as SQL, in the order they are run. */
+export const migrations = readdirSync(MIGRATIONS)
+  .sort()
+  .map((file) => readFileSync(join(MIGRATIONS, file), "utf8"));
+
+/**
+ * @param {import("@electric-sql/pglite").PGliteOptions} [options]
+ * @param {number} [count] how many migrations to run; all of them by default
+ */
+export async function createLocalDb(options = {}, count = migrations.length) {
   const db = new PGlite({ ...options, extensions: { btree_gist } });
   await db.exec(`
     create role anon nologin;
@@ -25,8 +33,6 @@ export async function createLocalDb(options = {}) {
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant all on functions to anon, authenticated;
   `);
-  for (const file of readdirSync(MIGRATIONS).sort()) {
-    await db.exec(readFileSync(join(MIGRATIONS, file), "utf8"));
-  }
+  for (const sql of migrations.slice(0, count)) await db.exec(sql);
   return db;
 }

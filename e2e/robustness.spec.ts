@@ -109,6 +109,15 @@ test("logging in works when tapped before the page has finished loading", async 
   await expect(page.getByRole("heading", { name: "Working hours" })).toBeVisible({ timeout: 15_000 });
 });
 
+test("other websites cannot show our pages in a frame", async ({ request }) => {
+  for (const path of ["/", "/login", "/b/no-such-shop"]) {
+    const headers = (await request.get(path)).headers();
+    expect(headers["x-frame-options"], path).toBe("DENY");
+    expect(headers["x-content-type-options"], path).toBe("nosniff");
+    expect(headers["x-powered-by"], path).toBeUndefined();
+  }
+});
+
 test("an expired confirmation link is explained on the login page", async ({ page }) => {
   await page.goto("/login?error=link");
   await expect(page.locator("form").getByRole("alert")).toBeVisible();

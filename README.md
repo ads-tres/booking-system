@@ -8,8 +8,13 @@ working hours and bookings from a dashboard.
 1. Install Node.js 20 or newer.
 2. `npm install`
 3. Copy `.env.example` to `.env.local` and add your Supabase project URL
-   and anon key (Supabase dashboard -> Project Settings -> API).
-4. `npm run dev` and open http://localhost:3000
+   and publishable key (the "Connect" button in the Supabase dashboard).
+4. Set up the database: step 1 of `DEPLOY.md`.
+5. `npm run dev` and open http://localhost:3000
+
+## Put it online
+
+See `DEPLOY.md`.
 
 ## Scripts
 

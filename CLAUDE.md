@@ -44,6 +44,9 @@ Full spec: "Booking system: project spec for Claude Code" (Claude doc).
 - src/proxy.ts        session refresh + guards /dashboard and /onboarding
 - Cache Components is on: anything reading cookies/session goes inside <Suspense>
 - supabase/migrations SQL migrations (run in Supabase SQL Editor)
+- supabase/check-setup.sql  shows which migrations have run; add a row for each new one
+- src/lib/env.ts      checks the Supabase settings; next.config.ts runs it in every build
+- DEPLOY.md           how the site is put online (Vercel + Supabase)
 - supabase/tests      schema and security tests (PGlite); local-db.mjs is shared with e2e
 - e2e/                Playwright tests; supabase-stub.mjs runs the real migrations
 - src/lib/or-else.ts  wrap server actions called from forms, so losing the internet
