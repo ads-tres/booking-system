@@ -44,10 +44,14 @@ let businessId: string;
 let serviceId: string;
 let inactiveServiceId: string;
 
-async function book(startMs: number, serviceIdArg = serviceId) {
+// A different phone each time, so the limit per phone only matters where it is tested.
+let phoneCount = 0;
+const newPhone = () => `09${String(10_000_000 + phoneCount++)}`;
+
+async function book(startMs: number, serviceIdArg = serviceId, phone = newPhone(), name = "Abebe Kebede") {
   const r = await db.query<{ id: string }>(
-    `select public.create_booking($1, $2, 'Abebe Kebede', '+251911234567') as id`,
-    [serviceIdArg, iso(startMs)],
+    `select public.create_booking($1, $2, $3, $4) as id`,
+    [serviceIdArg, iso(startMs), name, phone],
   );
   return r.rows[0].id;
 }
@@ -386,6 +390,81 @@ describe("breaks and closed dates", () => {
 
   it("opens the date again once it is removed", async () => {
     await expect(as(anon, () => book(at(holiday, "10:00")))).resolves.toBeTruthy();
+  });
+});
+
+describe("limit per phone number", () => {
+  const limitDay = new Date(base.getTime() + 42 * 86_400_000).toISOString().slice(0, 10);
+  const ids: string[] = [];
+
+  it("allows 3 upcoming bookings, however the number is written", async () => {
+    for (const [time, phone] of [
+      ["09:00", "0922334455"],
+      ["09:30", "+251922334455"],
+      ["10:00", "251 92 233 4455"],
+    ]) {
+      ids.push(await as(anon, () => book(at(limitDay, time), serviceId, phone)));
+    }
+    for (const phone of ["0922334455", "+251 922 334 455"]) {
+      await expectError(
+        as(anon, () => book(at(limitDay, "10:30"), serviceId, phone)),
+        /TOO_MANY_BOOKINGS/,
+      );
+    }
+  });
+
+  it("returns the same booking when it is sent twice, even at the limit", async () => {
+    const again = await as(anon, () => book(at(limitDay, "10:00"), serviceId, "0922334455"));
+    expect(again).toBe(ids[2]);
+  });
+
+  it("does not hand the booking to someone who only knows the phone number", async () => {
+    await expectError(
+      as(anon, () => book(at(limitDay, "10:00"), serviceId, "0922334455", "Someone Else")),
+      /TOO_MANY_BOOKINGS/,
+    );
+  });
+
+  it("does not affect other phone numbers", async () => {
+    await expect(as(anon, () => book(at(limitDay, "10:30"), serviceId, "0922334456"))).resolves.toBeTruthy();
+  });
+
+  it("does not count bookings at another business", async () => {
+    const other = await as(owner(OWNER_B), async () => {
+      const b = await db.query<{ id: string }>(
+        `insert into public.businesses (owner_id, name, slug) values ($1, 'Other', 'other-shop') returning id`,
+        [OWNER_B],
+      );
+      await db.query(
+        `insert into public.working_hours (business_id, day_of_week, open_time, close_time)
+         values ($1, $2, '09:00', '18:00')`,
+        [b.rows[0].id, dow],
+      );
+      const s = await db.query<{ id: string }>(
+        `insert into public.services (business_id, name, price, duration_minutes)
+         values ($1, 'Cut', 100, 30) returning id`,
+        [b.rows[0].id],
+      );
+      return s.rows[0].id;
+    });
+    await expect(as(anon, () => book(at(limitDay, "09:00"), other, "0922334455"))).resolves.toBeTruthy();
+  });
+
+  it("frees a place when a booking is cancelled or already past", async () => {
+    await as(owner(OWNER_A), () =>
+      db.query(`update public.bookings set status = 'cancelled' where id = $1`, [ids[0]]),
+    );
+    await expect(as(anon, () => book(at(limitDay, "09:00"), serviceId, "0922334455"))).resolves.toBeTruthy();
+    await expectError(
+      as(anon, () => book(at(limitDay, "11:00"), serviceId, "0922334455")),
+      /TOO_MANY_BOOKINGS/,
+    );
+    await db.query(
+      `update public.bookings set start_at = now() - interval '1 day', end_at = now() - interval '23 hours'
+       where id = $1`,
+      [ids[1]],
+    );
+    await expect(as(anon, () => book(at(limitDay, "11:00"), serviceId, "0922334455"))).resolves.toBeTruthy();
   });
 });
 

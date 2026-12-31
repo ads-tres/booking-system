@@ -95,6 +95,15 @@ export const weekHoursSchema = z.array(dayHoursSchema).length(7);
 
 export const dateSchema = z.iso.date(v.date);
 
+// What a customer sends to make a booking.
+export const bookingSchema = z.object({
+  service_id: z.uuid(),
+  start_at: z.iso.datetime(),
+  slug: z.string().regex(SLUG_PATTERN),
+  customer_name: z.string().trim().min(2, v.customerName).max(80, v.customerName),
+  customer_phone: phoneSchema,
+});
+
 export const idSchema = z.uuid();
 
 // Field errors keyed by field name, first message only.

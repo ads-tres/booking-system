@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayRange, todayIn } from "@/lib/time";
+import { dayRange, formatEthiopianTime, formatTime, todayIn } from "@/lib/time";
 
 const ADDIS = "Africa/Addis_Ababa";
 
@@ -22,5 +22,26 @@ describe("dayRange", () => {
     // Clocks go forward in New York on 14 March 2027.
     const { start, end } = dayRange("2027-03-14", "America/New_York");
     expect(end.getTime() - start.getTime()).toBe(23 * 3_600_000);
+  });
+});
+
+describe("formatTime and formatEthiopianTime", () => {
+  const at = (hhmm: string) => new Date(`2027-01-07T${hhmm}:00+03:00`);
+
+  it.each([
+    ["09:00", "9:00 AM", "3:00"],
+    ["07:15", "7:15 AM", "1:15"],
+    ["06:00", "6:00 AM", "12:00"],
+    ["12:30", "12:30 PM", "6:30"],
+    ["17:45", "5:45 PM", "11:45"],
+    ["18:00", "6:00 PM", "12:00"],
+    ["00:05", "12:05 AM", "6:05"],
+  ])("%s is %s, or %s on the Ethiopian clock", (time, international, ethiopian) => {
+    expect(formatTime(at(time), ADDIS)).toBe(international);
+    expect(formatEthiopianTime(at(time), ADDIS)).toBe(ethiopian);
+  });
+
+  it("has no Ethiopian time for businesses elsewhere", () => {
+    expect(formatEthiopianTime(at("09:00"), "Africa/Nairobi")).toBeNull();
   });
 });
