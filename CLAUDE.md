@@ -24,6 +24,10 @@ Full spec: "Booking system: project spec for Claude Code" (Claude doc).
 - Never trust the client for security; rely on Supabase RLS.
 - Keep all UI text in src/lib/strings.ts so we can add Amharic later.
 - Make small changes, run tests and lint after each change.
+- Commit as the repo owner only, never as Claude. In a new clone, first run:
+  git config user.name "Abel AD"
+  git config user.email "204834848+ads-tres@users.noreply.github.com"
+  Do not add Co-Authored-By or Claude-Session lines to commit messages.
 - This Next.js version may differ from what you know: check
   node_modules/next/dist/docs/ before using an API (see AGENTS.md).
 
