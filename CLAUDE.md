@@ -50,15 +50,16 @@ Full spec: "Booking system: project spec for Claude Code" (Claude doc).
 - [x] 3. Auth
 - [x] 4. Services
 - [x] 5. Working hours (with breaks and closed dates)
-- [ ] 6. Slot logic
+- [x] 6. Slot logic
 - [ ] 7. Booking page
 - [ ] 8. Dashboard
 - [ ] 9. Polish
 - [ ] 10. Deploy
 
 ## Agreed additions to the spec
-- Step 6: getAvailableSlots also takes the day's break and closed dates.
-  create_booking() refuses both with OUTSIDE_WORKING_HOURS; keep them in sync.
+- getAvailableSlots (src/lib/slots.ts) and create_booking() (SQL) apply the same
+  rules, breaks and closed dates included. Change them together; the schema
+  tests check that they agree.
 - Step 7: show times in international and Ethiopian format; basic limit on
   bookings per phone number.
 - Step 8: "Add booking" for phone calls (owner), /dashboard/settings page.

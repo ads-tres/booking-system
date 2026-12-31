@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
 import { beforeAll, describe, expect, it } from "vitest";
+import { getAvailableSlots, type WorkingHours } from "@/lib/slots";
 
 const OWNER_A = "11111111-1111-1111-1111-111111111111";
 const OWNER_B = "22222222-2222-2222-2222-222222222222";
@@ -385,5 +386,102 @@ describe("breaks and closed dates", () => {
 
   it("opens the date again once it is removed", async () => {
     await expect(as(anon, () => book(at(holiday, "10:00")))).resolves.toBeTruthy();
+  });
+});
+
+// The booking page offers slots from getAvailableSlots(); create_booking() has the
+// final say. Try every 15-minute start of a day against both: they must agree.
+describe("getAvailableSlots agrees with create_booking", () => {
+  const dateIn = (days: number) =>
+    new Date(base.getTime() + days * 86_400_000).toISOString().slice(0, 10);
+  const target = dateIn(28); // same weekday as `day`, with no bookings from other tests
+
+  async function offered(date: string, durationMinutes: number) {
+    const read = <T>(sql: string, params: unknown[]) => db.query<T>(sql, params).then((r) => r.rows);
+    return as(anon, async () => {
+      const busy = await read<{ start_at: Date; end_at: Date }>(
+        `select * from public.get_busy_times($1, $2, $3)`,
+        [businessId, iso(at(date, "00:00")), iso(at(date, "24:00"))],
+      );
+      const closed = await read<{ closed_on: string }>(
+        `select closed_on::text from public.closed_dates where business_id = $1`,
+        [businessId],
+      );
+      return getAvailableSlots({
+        date,
+        timezone: "Africa/Addis_Ababa",
+        workingHours: await read<WorkingHours>(
+          `select * from public.working_hours where business_id = $1`,
+          [businessId],
+        ),
+        closedDates: closed.map((c) => c.closed_on),
+        durationMinutes,
+        busyTimes: busy.map((b) => ({ start_at: b.start_at.toISOString(), end_at: b.end_at.toISOString() })),
+        now: new Date(),
+      }).map((s) => s.toISOString());
+    });
+  }
+
+  // Every start the database accepts. Each try is rolled back.
+  async function accepted(date: string, service: string) {
+    const starts: string[] = [];
+    await as(anon, async () => {
+      for (let minute = 0; minute < 24 * 60; minute += 15) {
+        const start = at(date, "00:00") + minute * 60_000;
+        await db.exec("begin");
+        try {
+          await book(start, service);
+          starts.push(iso(start));
+        } catch (e) {
+          expect(String(e)).toMatch(/OUTSIDE_WORKING_HOURS|SLOT_TAKEN/);
+        } finally {
+          await db.exec("rollback");
+        }
+      }
+    });
+    return starts;
+  }
+
+  beforeAll(async () => {
+    await as(owner(OWNER_A), () =>
+      db.query(
+        `update public.working_hours set break_start = '12:00', break_end = '13:00'
+         where business_id = $1 and day_of_week = $2`,
+        [businessId, dow],
+      ),
+    );
+    await as(anon, () => book(at(target, "10:00")));
+    // Off the 15-minute grid, as an owner's own booking could be later.
+    await as(anon, () => book(at(target, "15:20")));
+  });
+
+  it.each([15, 30, 45, 90, 120])("for a %i minute service", async (minutes) => {
+    const s = await as(owner(OWNER_A), () =>
+      db.query<{ id: string }>(
+        `insert into public.services (business_id, name, price, duration_minutes)
+         values ($1, 'Test', 1, $2) returning id`,
+        [businessId, minutes],
+      ),
+    );
+    const slots = await offered(target, minutes);
+    expect(slots).toEqual(await accepted(target, s.rows[0].id));
+    expect(slots.length).toBeGreaterThan(0);
+  });
+
+  it("on a closed weekday and a closed date", async () => {
+    const closedWeekday = dateIn(29);
+    expect(await offered(closedWeekday, 30)).toEqual([]);
+    expect(await accepted(closedWeekday, serviceId)).toEqual([]);
+
+    const closedDate = dateIn(35);
+    expect(await offered(closedDate, 30)).not.toEqual([]);
+    await as(owner(OWNER_A), () =>
+      db.query(`insert into public.closed_dates (business_id, closed_on) values ($1, $2)`, [
+        businessId,
+        closedDate,
+      ]),
+    );
+    expect(await offered(closedDate, 30)).toEqual([]);
+    expect(await accepted(closedDate, serviceId)).toEqual([]);
   });
 });
