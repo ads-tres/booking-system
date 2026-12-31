@@ -23,6 +23,12 @@ export const sql = <T = Record<string, unknown>>(query: string, values: unknown[
 // Imitates an outage or a slow connection to Supabase. `{}` is back to normal.
 export const setMode = (mode: { down?: boolean; delay?: number }) => post("/test/mode", mode);
 
+export type BotCall = { method: string; text?: string; chat_id?: number; secret_token?: string; url?: string };
+
+// What the app asked the Telegram bot to do since the last reset.
+export const botCalls = () => post<BotCall[]>("/test/telegram", {});
+export const resetBot = (state: { blocked?: boolean } = {}) => post("/test/telegram", { calls: [], ...state });
+
 export type Shop = { id: string; slug: string; name: string; email: string; serviceId: string };
 
 // A business that is open 9:00-18:00 every day and offers one 30-minute service.

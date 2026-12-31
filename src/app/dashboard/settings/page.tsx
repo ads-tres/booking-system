@@ -1,15 +1,25 @@
 import { getBookingUrl, getHost } from "@/lib/booking-url";
 import { requireBusiness } from "@/lib/owner";
 import { strings } from "@/lib/strings";
+import { openChat, telegramReady } from "@/lib/telegram";
 import { CopyLink } from "../copy-link";
 import { SettingsForm } from "./settings-form";
+import { TelegramAlerts } from "./telegram-alerts";
 
 const t = strings.settings;
 
 export const metadata = { title: t.title };
 
 export default async function SettingsPage() {
-  const { business } = await requireBusiness();
+  const { supabase, business } = await requireBusiness();
+  const telegram = telegramReady()
+    ? await supabase
+        .from("telegram_links")
+        .select("chat")
+        .eq("business_id", business.id)
+        .maybeSingle<{ chat: string | null }>()
+    : null;
+  if (telegram?.error) throw new Error(`Could not load Telegram link: ${telegram.error.message}`);
   return (
     <div className="space-y-6">
       <div>
@@ -27,6 +37,7 @@ export default async function SettingsPage() {
           {t.viewPage}
         </a>
       </section>
+      {telegram && <TelegramAlerts connected={openChat(telegram.data?.chat ?? null, business.id) !== null} />}
       <SettingsForm
         host={await getHost()}
         initial={{

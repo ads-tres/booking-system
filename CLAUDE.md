@@ -47,6 +47,8 @@ Full spec: "Booking system: project spec for Claude Code" (Claude doc).
 - supabase/check-setup.sql  shows which migrations have run; add a row for each new one
 - src/lib/env.ts      checks the Supabase settings; next.config.ts runs it in every build
 - DEPLOY.md           how the site is put online (Vercel + Supabase)
+- src/lib/telegram.ts  the Telegram bot; src/lib/booking-alert.ts sends new bookings;
+                      src/app/api/telegram/ is called by Telegram to connect an owner
 - supabase/tests      schema and security tests (PGlite); local-db.mjs is shared with e2e
 - e2e/                Playwright tests; supabase-stub.mjs runs the real migrations
 - src/lib/or-else.ts  wrap server actions called from forms, so losing the internet
@@ -81,8 +83,9 @@ Full spec: "Booking system: project spec for Claude Code" (Claude doc).
 - create_booking() allows 3 upcoming bookings per phone number and business, and
   returns the existing booking when the same one is sent twice.
 - The limit does not apply to the owner's own "Add booking" page.
-- Before testing with real businesses: free new-booking alert for the owner
-  (email or Telegram).
+- Owners can get customers' new bookings on Telegram (Settings). Sent after the response,
+  so it never slows down or breaks a booking. TELEGRAM_BOT_TOKEN is the only setting;
+  without it the feature is hidden. The chat id is stored encrypted.
 
 ## Out of scope (do not build yet)
 SMS reminders, payments, multiple staff, customer accounts.

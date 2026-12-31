@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { refresh } from "next/cache";
 import { strings } from "@/lib/strings";
 import { bookingSchema, fieldErrors } from "@/lib/validation";
+import type { z } from "zod";
 
 export type BookingFormState = {
   // "form", "customer_name" or "customer_phone".
@@ -29,7 +30,7 @@ const MESSAGES: Record<string, string> = {
 export async function createBooking(
   supabase: SupabaseClient,
   formData: FormData,
-): Promise<{ id: string } | { state: BookingFormState }> {
+): Promise<{ id: string; booking: z.infer<typeof bookingSchema> } | { state: BookingFormState }> {
   const parsed = bookingSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
     const start = String(formData.get("start_at") ?? "");
@@ -56,5 +57,5 @@ export async function createBooking(
     if (message && message !== t.tooMany) refresh(); // show the times that are still free
     return { state: { start: parsed.data.start_at, errors: { form: message ?? generic } } };
   }
-  return { id: data as string };
+  return { id: data as string, booking: parsed.data };
 }

@@ -158,6 +158,30 @@ export const strings = {
     saving: "Saving...",
     saved: "Settings saved.",
   },
+  // Telegram: the part in Settings, and what the bot writes.
+  alerts: {
+    title: "New bookings on Telegram",
+    on: "On",
+    bodyOff: "Get a Telegram message as soon as a customer books. Free.",
+    bodyOn: "You get a Telegram message as soon as a customer books.",
+    connect: "Connect Telegram",
+    opening: "Opening Telegram...",
+    sendTest: "Send a test message",
+    testSent: "Sent. Check Telegram.",
+    disconnect: "Turn off",
+    disconnectConfirm: "Stop getting new bookings on Telegram?",
+    unavailable: "Could not reach Telegram. Please try again in a few minutes.",
+    gone: "Telegram could not deliver the message, so alerts are off. Connect again to turn them on.",
+    newBooking: (b: { name: string; phone: string; service: string; date: string; time: string }) =>
+      `New booking\n\n${b.name}, ${b.phone}\n${b.service}\n${b.date}\n${b.time}`,
+    test: (business: string) => `This is a test. New bookings for ${business} will arrive here.`,
+    connected: (business: string) =>
+      `Connected. You will get a message here as soon as a customer books at ${business}.`,
+    linkExpired:
+      "This link was already used or is too old. If you don't see \"Connected\" above, open Settings in your dashboard and tap Connect Telegram again.",
+    howToConnect: "To get your new bookings here, open Settings in your dashboard and tap Connect Telegram.",
+    tryAgain: "Something went wrong. Please go back to Settings and tap Connect Telegram again.",
+  },
   services: {
     title: "Services",
     subtitle: "What customers can book, how long it takes and what it costs.",

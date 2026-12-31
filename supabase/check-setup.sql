@@ -16,7 +16,9 @@ from (values
         where oid = to_regprocedure('public.create_booking(uuid, timestamptz, text, text)')
           and prosrc like '%is_business_owner%'
       )),
-  (5, 'Security rules are on for every table',
+  (5, 'migrations/20261231030000_telegram_alerts.sql',
+      to_regclass('public.telegram_links') is not null),
+  (6, 'Security rules are on for every table',
       to_regclass('public.bookings') is not null and not exists (
         select from pg_class
         where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity

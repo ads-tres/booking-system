@@ -139,7 +139,9 @@ async function rest(req, url, body) {
         const args = keys.map((k, i) => `${name(k)} => $${i + 1}`).join(", ");
         const fn = name(url.pathname.split("/").pop());
         const result = await tx.query(`select * from public.${fn}(${args})`, Object.values(body));
-        return fn === '"create_booking"' ? result.rows[0].create_booking : result.rows;
+        // Functions that return one value answer with just that value.
+        const scalar = ["create_booking", "link_telegram"].find((f) => fn === `"${f}"`);
+        return scalar ? result.rows[0][scalar] : result.rows;
       }
       return (await tx.query(...toSql(req.method, url, body))).rows;
     });
@@ -150,6 +152,21 @@ async function rest(req, url, body) {
   } catch (e) {
     return [e.code === "23505" ? 409 : 400, { code: e.code, message: e.message }];
   }
+}
+
+// ---------------------------------------------------------------------------
+// Telegram: remembers what the app asks the bot to do
+// ---------------------------------------------------------------------------
+
+let telegram = { calls: [], blocked: false };
+
+function bot(method, body) {
+  telegram.calls.push({ method, ...body });
+  if (method === "getMe") return [200, { ok: true, result: { username: "qetero_test_bot" } }];
+  if (method === "sendMessage" && telegram.blocked) {
+    return [403, { ok: false, description: "Forbidden: bot was blocked by the user" }];
+  }
+  return [200, { ok: true, result: true }];
 }
 
 // ---------------------------------------------------------------------------
@@ -171,6 +188,14 @@ const server = http.createServer(async (req, res) => {
   // Only for the tests.
   if (url.pathname === "/test/ready") return send(200, true);
   if (url.pathname === "/test/mode") return send(200, (mode = { down: false, delay: 0, ...JSON.parse(text) }));
+  if (url.pathname === "/test/telegram") {
+    const change = JSON.parse(text);
+    if (change.calls) telegram = { blocked: false, ...change };
+    return send(200, telegram.calls);
+  }
+  if (url.pathname.startsWith("/telegram/")) {
+    return send(...bot(url.pathname.split("/").pop(), text ? JSON.parse(text) : {}));
+  }
   if (url.pathname === "/test/sql") {
     const { sql, values } = JSON.parse(text);
     try {

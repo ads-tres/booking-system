@@ -77,6 +77,29 @@ In Supabase, open **Authentication > URL Configuration**:
 3. Back in the dashboard, check the booking is there, then cancel it.
 4. In the private window, reload the confirmation page. It should say it was cancelled.
 
+## 8. Turn on Telegram alerts
+
+Owners can get a Telegram message as soon as a customer books. It is free.
+
+1. In Telegram, open **@BotFather** (with the blue check mark) and send `/newbot`. Choose a
+   name, for example "Qetero", and a username that ends in `bot`.
+2. BotFather answers with a token like `123456:ABC...`. Treat it like a password: whoever
+   has it controls the bot. Don't put it in the code or in a chat.
+3. In Vercel, open **Settings > Environment Variables** and add `TELEGRAM_BOT_TOKEN` with
+   that token. Then redeploy.
+4. On your phone, open **Settings** in the dashboard, tap **Connect Telegram**, then
+   **Start** in Telegram. The bot should answer "Connected".
+5. Book a time as a customer. The message should arrive within a few seconds.
+
+Each owner does step 4 once. There is nothing else to set up at Telegram.
+
+If Settings says it could not reach Telegram, check the token, and check that
+**Automatically expose System Environment Variables** is on in Vercel under
+**Settings > Environment Variables**. If you ever replace the token, owners must connect
+again.
+
+---
+
 From now on, every change merged into `main` goes online by itself. Database changes do
 not: run new files from `supabase/migrations` yourself, before merging.
 
@@ -88,4 +111,5 @@ not: run new files from `supabase/migrations` yourself, before merging.
   kept and you can restore the project in the dashboard, but until then the site is down.
 - **Forgotten passwords:** there is no "Forgot password" page yet. It needs the email
   service from step 2.
-- **New bookings:** owners only see them by opening the dashboard. An alert is planned.
+- **Telegram alerts** hold the customer's name and phone number, so those pass through
+  Telegram. If a message can't be delivered, the booking is still on the dashboard.
