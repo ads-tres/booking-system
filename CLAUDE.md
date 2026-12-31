@@ -38,6 +38,8 @@ Full spec: "Booking system: project spec for Claude Code" (Claude doc).
 - src/lib/owner.ts    getOwner / requireBusiness for owner pages
 - src/lib/time.ts     business-timezone helpers (todayIn, dayRange, formatTime)
 - src/app/b/[slug]/   public booking page and confirmation page
+- src/components/booking/  booking steps shared by customers and the owner
+- src/lib/create-booking.ts  shared booking action (the client decides who is booking)
 - src/lib/public-booking.ts  data for the public pages (never reads the session)
 - src/proxy.ts        session refresh + guards /dashboard and /onboarding
 - Cache Components is on: anything reading cookies/session goes inside <Suspense>
@@ -58,7 +60,7 @@ Full spec: "Booking system: project spec for Claude Code" (Claude doc).
 - [x] 5. Working hours (with breaks and closed dates)
 - [x] 6. Slot logic
 - [x] 7. Booking page
-- [ ] 8. Dashboard
+- [x] 8. Dashboard (with add booking and settings)
 - [ ] 9. Polish
 - [ ] 10. Deploy
 
@@ -69,7 +71,7 @@ Full spec: "Booking system: project spec for Claude Code" (Claude doc).
 - Customers see times in international and Ethiopian format: 9:00 AM (3:00 local).
 - create_booking() allows 3 upcoming bookings per phone number and business, and
   returns the existing booking when the same one is sent twice.
-- Step 8: "Add booking" for phone calls (owner), /dashboard/settings page.
+- The limit does not apply to the owner's own "Add booking" page.
 - Before testing with real businesses: free new-booking alert for the owner
   (email or Telegram).
 

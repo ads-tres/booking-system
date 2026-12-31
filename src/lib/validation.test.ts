@@ -153,7 +153,6 @@ describe("bookingSchema", () => {
   const ok = {
     service_id: "3f0c1f5e-8a55-4d3c-9d5e-0a1b2c3d4e5f",
     start_at: "2027-01-07T06:00:00.000Z",
-    slug: "abebe-barber",
     customer_name: " Sara Tesfaye ",
     customer_phone: "0911 234 567",
   };
@@ -167,7 +166,6 @@ describe("bookingSchema", () => {
     ["service_id", "1"],
     ["start_at", "tomorrow"],
     ["start_at", ""],
-    ["slug", "../dashboard"],
     ["customer_name", " A "],
     ["customer_phone", ""],
     ["customer_phone", "call me"],

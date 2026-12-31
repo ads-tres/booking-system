@@ -468,6 +468,45 @@ describe("limit per phone number", () => {
   });
 });
 
+describe("bookings added by the owner", () => {
+  const ownerDay = new Date(base.getTime() + 49 * 86_400_000).toISOString().slice(0, 10);
+  const PHONE = "0944556677";
+
+  it("has no limit per phone number for the owner", async () => {
+    for (const time of ["09:00", "09:30", "10:00", "10:30"]) {
+      await as(owner(OWNER_A), () => book(at(ownerDay, time), serviceId, PHONE));
+    }
+  });
+
+  it("still limits customers and other owners", async () => {
+    for (const who of [anon, owner(OWNER_B)]) {
+      await expectError(as(who, () => book(at(ownerDay, "11:00"), serviceId, PHONE)), /TOO_MANY_BOOKINGS/);
+    }
+  });
+
+  it("keeps the other rules for the owner", async () => {
+    await expectError(as(owner(OWNER_A), () => book(at(ownerDay, "09:15"))), /SLOT_TAKEN/);
+    await expectError(as(owner(OWNER_A), () => book(at(ownerDay, "07:00"))), /OUTSIDE_WORKING_HOURS/);
+  });
+
+  it("can undo a cancellation only while the time is still free", async () => {
+    const setStatus = (id: string, status: string) =>
+      as(owner(OWNER_A), () => db.query(`update public.bookings set status = $1 where id = $2`, [status, id]));
+    const id = await as(owner(OWNER_A), () => book(at(ownerDay, "14:00")));
+    await setStatus(id, "cancelled");
+    await setStatus(id, "confirmed");
+    await setStatus(id, "cancelled");
+    await as(anon, () => book(at(ownerDay, "14:00")));
+    await expect(setStatus(id, "confirmed")).rejects.toMatchObject({ code: "23P01" });
+  });
+
+  it("stops another owner from changing the status", async () => {
+    const r = await as(owner(OWNER_B), () => db.query(`update public.bookings set status = 'cancelled'
+      where business_id = $1`, [businessId]));
+    expect(r.affectedRows).toBe(0);
+  });
+});
+
 // The booking page offers slots from getAvailableSlots(); create_booking() has the
 // final say. Try every 15-minute start of a day against both: they must agree.
 describe("getAvailableSlots agrees with create_booking", () => {

@@ -5,9 +5,10 @@ import { usePathname } from "next/navigation";
 import { strings } from "@/lib/strings";
 
 const links = [
-  { href: "/dashboard", label: strings.dashboard.nav.overview },
+  { href: "/dashboard", label: strings.dashboard.nav.bookings },
   { href: "/dashboard/services", label: strings.dashboard.nav.services },
   { href: "/dashboard/hours", label: strings.dashboard.nav.hours },
+  { href: "/dashboard/settings", label: strings.dashboard.nav.settings },
 ] as const;
 
 export function DashboardNav() {
@@ -15,7 +16,9 @@ export function DashboardNav() {
   return (
     <nav className="mx-auto flex max-w-3xl gap-1 overflow-x-auto px-2" aria-label="Dashboard">
       {links.map((l) => {
-        const active = l.href === "/dashboard" ? pathname === l.href : pathname.startsWith(l.href);
+        const active = l.href === "/dashboard"
+          ? pathname === l.href || pathname.startsWith("/dashboard/bookings")
+          : pathname.startsWith(l.href);
         return (
           <Link
             key={l.href}

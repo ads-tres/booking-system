@@ -1,24 +1,31 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { createBooking, type BookingFormState } from "./actions";
 import { Field, FormError, SubmitButton } from "@/components/ui";
+import type { BookingFormState } from "@/lib/create-booking";
 import { strings } from "@/lib/strings";
 
 const t = strings.booking;
 
 export type Slot = { start: string; time: string; localTime: string | null };
 
-type Props = { slug: string; serviceId: string; dateLabel: string; slots: Slot[] };
+type Props = {
+  action: (prev: BookingFormState, formData: FormData) => Promise<BookingFormState>;
+  forOwner: boolean;
+  serviceId: string;
+  dateLabel: string;
+  slots: Slot[];
+};
 
 // Pick a time, then fill in name and phone. The times give way to the form so
 // nobody has to scroll past them.
-export function BookingForm({ slug, serviceId, dateLabel, slots }: Props) {
+export function BookingForm({ action: book, forOwner, serviceId, dateLabel, slots }: Props) {
+  const own = forOwner ? strings.addBooking : t;
   const [start, setStart] = useState<string>();
   // Kept here so they survive going back to choose another time.
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [state, action, pending] = useActionState<BookingFormState, FormData>(createBooking, {});
+  const [state, action, pending] = useActionState<BookingFormState, FormData>(book, {});
 
   // Undefined again if the time was taken or another day was chosen.
   const slot = slots.find((s) => s.start === start);
@@ -35,7 +42,7 @@ export function BookingForm({ slug, serviceId, dateLabel, slots }: Props) {
               <button
                 type="button"
                 onClick={() => setStart(s.start)}
-                className="w-full rounded-xl border border-neutral-300 py-2 text-center hover:border-brand-600 hover:bg-brand-50"
+                className="w-full rounded-xl border border-neutral-300 bg-white py-2 text-center hover:border-brand-600 hover:bg-brand-50"
               >
                 <span className="block font-semibold text-neutral-900">{s.time}</span>
                 {s.localTime && (
@@ -51,7 +58,6 @@ export function BookingForm({ slug, serviceId, dateLabel, slots }: Props) {
 
   return (
     <form action={action} className="space-y-4" noValidate>
-      <input type="hidden" name="slug" value={slug} />
       <input type="hidden" name="service_id" value={serviceId} />
       <input type="hidden" name="start_at" value={slot.start} />
 
@@ -61,7 +67,7 @@ export function BookingForm({ slug, serviceId, dateLabel, slots }: Props) {
         className="flex items-center justify-between gap-3 rounded-2xl bg-brand-50 p-4 outline-none"
       >
         <div>
-          <p className="text-sm text-neutral-600">{t.yourTime}</p>
+          <p className="text-sm text-neutral-600">{own.yourTime}</p>
           <p className="font-semibold text-neutral-900">{dateLabel}</p>
           <p className="font-semibold text-neutral-900">
             {slot.time}
@@ -81,9 +87,9 @@ export function BookingForm({ slug, serviceId, dateLabel, slots }: Props) {
       </div>
 
       <Field
-        label={t.name}
+        label={own.name}
         name="customer_name"
-        autoComplete="name"
+        autoComplete={forOwner ? "off" : "name"}
         placeholder={t.namePlaceholder}
         maxLength={80}
         required
@@ -92,20 +98,20 @@ export function BookingForm({ slug, serviceId, dateLabel, slots }: Props) {
         error={errors?.customer_name}
       />
       <Field
-        label={t.phone}
+        label={own.phone}
         name="customer_phone"
         type="tel"
-        autoComplete="tel"
+        autoComplete={forOwner ? "off" : "tel"}
         placeholder={t.phonePlaceholder}
         required
         value={phone}
         onChange={(e) => setPhone(e.target.value)}
         error={errors?.customer_phone}
-        hint={t.phoneHint}
+        hint={forOwner ? undefined : t.phoneHint}
       />
       <FormError message={errors?.form} />
-      <SubmitButton pending={pending} pendingText={t.pending}>
-        {t.submit}
+      <SubmitButton pending={pending} pendingText={own.pending}>
+        {own.submit}
       </SubmitButton>
     </form>
   );

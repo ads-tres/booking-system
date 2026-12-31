@@ -53,14 +53,14 @@ export function DayPicker({ days, selected, hrefForDay, earlierHref, laterHref }
                   className={`${box} ${
                     isSelected
                       ? "border-brand-700 bg-brand-700 text-white"
-                      : "border-neutral-300 text-neutral-900 hover:border-brand-600"
+                      : "border-neutral-300 bg-white text-neutral-900 hover:border-brand-600"
                   }`}
                 >
                   {content}
                   <LinkPending />
                 </Link>
               ) : (
-                <span className={`${box} border-transparent bg-neutral-50 text-neutral-400`}>
+                <span className={`${box} border-transparent bg-neutral-100 text-neutral-400`}>
                   {content}
                   <span className="sr-only">{t.noFreeTimes}</span>
                 </span>

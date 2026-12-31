@@ -99,10 +99,11 @@ export const dateSchema = z.iso.date(v.date);
 export const bookingSchema = z.object({
   service_id: z.uuid(),
   start_at: z.iso.datetime(),
-  slug: z.string().regex(SLUG_PATTERN),
   customer_name: z.string().trim().min(2, v.customerName).max(80, v.customerName),
   customer_phone: phoneSchema,
 });
+
+export const bookingStatusSchema = z.enum(["confirmed", "cancelled", "completed", "no_show"]);
 
 export const idSchema = z.uuid();
 
