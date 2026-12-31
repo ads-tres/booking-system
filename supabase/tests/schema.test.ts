@@ -289,3 +289,101 @@ describe("bookings", () => {
     expect(r.affectedRows).toBe(1);
   });
 });
+
+describe("breaks and closed dates", () => {
+  // Two weeks out, same weekday as `day`, so no other test has bookings here.
+  const breakDay = new Date(base.getTime() + 7 * 86_400_000).toISOString().slice(0, 10);
+  const holiday = new Date(base.getTime() + 14 * 86_400_000).toISOString().slice(0, 10);
+
+  const setBreak = (start: string | null, end: string | null) =>
+    db.query(
+      `update public.working_hours set break_start = $1, break_end = $2
+       where business_id = $3 and day_of_week = $4`,
+      [start, end, businessId, dow],
+    );
+
+  it("accepts a break inside working hours", async () => {
+    const r = await as(owner(OWNER_A), () => setBreak("12:00", "13:00"));
+    expect(r.affectedRows).toBe(1);
+  });
+
+  it.each([
+    ["only a start", "12:00", null],
+    ["only an end", null, "13:00"],
+    ["end before start", "13:00", "12:00"],
+    ["starting at opening time", "09:00", "10:00"],
+    ["ending at closing time", "17:00", "18:00"],
+  ])("rejects a break with %s", async (_name, start, end) => {
+    await expectError(as(owner(OWNER_A), () => setBreak(start, end)), /working_hours_break_valid/);
+  });
+
+  it("refuses bookings that touch the break", async () => {
+    for (const time of ["11:45", "12:00", "12:15", "12:45"]) {
+      await expectError(as(anon, () => book(at(breakDay, time))), /OUTSIDE_WORKING_HOURS/);
+    }
+  });
+
+  it("allows bookings right before and right after the break", async () => {
+    await expect(as(anon, () => book(at(breakDay, "11:30")))).resolves.toBeTruthy();
+    await expect(as(anon, () => book(at(breakDay, "13:00")))).resolves.toBeTruthy();
+  });
+
+  it("stops another owner and the public from adding closed dates", async () => {
+    const add = () =>
+      db.query(`insert into public.closed_dates (business_id, closed_on) values ($1, $2)`, [
+        businessId,
+        holiday,
+      ]);
+    await expectError(as(owner(OWNER_B), add), /row-level security/);
+    await expectError(as(anon, add), /row-level security/);
+  });
+
+  it("refuses bookings on a closed date", async () => {
+    await as(owner(OWNER_A), () =>
+      db.query(`insert into public.closed_dates (business_id, closed_on) values ($1, $2)`, [
+        businessId,
+        holiday,
+      ]),
+    );
+    await expectError(as(anon, () => book(at(holiday, "10:00"))), /OUTSIDE_WORKING_HOURS/);
+  });
+
+  it("uses the business timezone to decide which date is closed", async () => {
+    const setOpen = (time: string) =>
+      db.query(`update public.working_hours set open_time = $1 where business_id = $2 and day_of_week = $3`, [
+        time,
+        businessId,
+        dow,
+      ]);
+    await as(owner(OWNER_A), () => setOpen("00:30"));
+    // 01:00 in Addis Ababa is still the previous date in UTC.
+    await expectError(as(anon, () => book(at(holiday, "01:00"))), /OUTSIDE_WORKING_HOURS/);
+    await expect(as(anon, () => book(at(breakDay, "01:00")))).resolves.toBeTruthy();
+    await as(owner(OWNER_A), () => setOpen("09:00"));
+  });
+
+  it("refuses the same closed date twice", async () => {
+    await expectError(
+      as(owner(OWNER_A), () =>
+        db.query(`insert into public.closed_dates (business_id, closed_on) values ($1, $2)`, [
+          businessId,
+          holiday,
+        ]),
+      ),
+      /duplicate key/,
+    );
+  });
+
+  it("lets the public see closed dates but only the owner remove them", async () => {
+    const seen = await as(anon, () => db.query(`select closed_on from public.closed_dates`));
+    expect(seen.rows).toHaveLength(1);
+    const other = await as(owner(OWNER_B), () => db.query(`delete from public.closed_dates`));
+    expect(other.affectedRows).toBe(0);
+    const mine = await as(owner(OWNER_A), () => db.query(`delete from public.closed_dates`));
+    expect(mine.affectedRows).toBe(1);
+  });
+
+  it("opens the date again once it is removed", async () => {
+    await expect(as(anon, () => book(at(holiday, "10:00")))).resolves.toBeTruthy();
+  });
+});

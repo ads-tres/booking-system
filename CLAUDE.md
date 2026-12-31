@@ -32,6 +32,7 @@ Full spec: "Booking system: project spec for Claude Code" (Claude doc).
 - src/lib/strings.ts  all UI text
 - src/lib/supabase/   Supabase clients (browser, server, proxy session refresh)
 - src/lib/owner.ts    getOwner / requireBusiness for owner pages
+- src/lib/time.ts     business-timezone helpers (todayIn, dayRange)
 - src/proxy.ts        session refresh + guards /dashboard and /onboarding
 - Cache Components is on: anything reading cookies/session goes inside <Suspense>
 - supabase/migrations SQL migrations (run in Supabase SQL Editor)
@@ -48,12 +49,21 @@ Full spec: "Booking system: project spec for Claude Code" (Claude doc).
 - [x] 2. Database
 - [x] 3. Auth
 - [x] 4. Services
-- [ ] 5. Working hours
+- [x] 5. Working hours (with breaks and closed dates)
 - [ ] 6. Slot logic
 - [ ] 7. Booking page
 - [ ] 8. Dashboard
 - [ ] 9. Polish
 - [ ] 10. Deploy
+
+## Agreed additions to the spec
+- Step 6: getAvailableSlots also takes the day's break and closed dates.
+  create_booking() refuses both with OUTSIDE_WORKING_HOURS; keep them in sync.
+- Step 7: show times in international and Ethiopian format; basic limit on
+  bookings per phone number.
+- Step 8: "Add booking" for phone calls (owner), /dashboard/settings page.
+- Before testing with real businesses: free new-booking alert for the owner
+  (email or Telegram).
 
 ## Out of scope (do not build yet)
 SMS reminders, payments, multiple staff, customer accounts.

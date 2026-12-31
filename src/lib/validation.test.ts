@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { businessSchema, serviceSchema, signupSchema } from "@/lib/validation";
+import { strings } from "@/lib/strings";
+import {
+  businessSchema,
+  dateSchema,
+  fieldErrors,
+  serviceSchema,
+  signupSchema,
+  weekHoursSchema,
+} from "@/lib/validation";
 
 describe("serviceSchema", () => {
   const ok = { name: "Haircut", price: "200", duration_minutes: "30" };
@@ -65,5 +73,77 @@ describe("businessSchema", () => {
   it("lowercases the slug", () => {
     const r = businessSchema.safeParse({ ...ok, slug: "Abebe-Barber" });
     expect(r.success && r.data.slug).toBe("abebe-barber");
+  });
+});
+
+describe("weekHoursSchema", () => {
+  const v = strings.validation;
+  const open = {
+    is_closed: false,
+    has_break: false,
+    open_time: "09:00",
+    close_time: "18:00",
+    break_start: "",
+    break_end: "",
+  };
+  // A normal week with Monday (index 1) changed.
+  const week = (monday: Partial<typeof open>) =>
+    Array.from({ length: 7 }, (_, i) => (i === 1 ? { ...open, ...monday } : open));
+  const mondayResult = (monday: Partial<typeof open>) => {
+    const r = weekHoursSchema.safeParse(week(monday));
+    return r.success ? r.data[1] : fieldErrors(r.error);
+  };
+
+  it("keeps opening hours and a break", () => {
+    expect(mondayResult({ has_break: true, break_start: "12:00", break_end: "13:00" })).toEqual({
+      is_closed: false,
+      open_time: "09:00",
+      close_time: "18:00",
+      break_start: "12:00",
+      break_end: "13:00",
+    });
+  });
+
+  it("clears the times of a closed day, even invalid ones", () => {
+    expect(mondayResult({ is_closed: true, open_time: "20:00", has_break: true })).toEqual({
+      is_closed: true,
+      open_time: null,
+      close_time: null,
+      break_start: null,
+      break_end: null,
+    });
+  });
+
+  it("ignores break times when the break was removed", () => {
+    expect(mondayResult({ break_start: "12:00", break_end: "11:00" })).toMatchObject({
+      break_start: null,
+      break_end: null,
+    });
+  });
+
+  it.each([
+    ["a missing time", { open_time: "" }, v.hoursRequired],
+    ["an impossible time", { close_time: "25:00" }, v.hoursRequired],
+    ["closing before opening", { close_time: "08:00" }, v.hoursOrder],
+    ["closing at opening time", { close_time: "09:00" }, v.hoursOrder],
+    ["half a break", { has_break: true, break_start: "12:00" }, v.breakRequired],
+    ["a backwards break", { has_break: true, break_start: "13:00", break_end: "12:00" }, v.breakOrder],
+    ["a break before opening", { has_break: true, break_start: "08:00", break_end: "10:00" }, v.breakInside],
+    ["a break until closing", { has_break: true, break_start: "17:00", break_end: "18:00" }, v.breakInside],
+  ])("rejects %s and names the day", (_name, monday, message) => {
+    expect(mondayResult(monday)).toEqual({ "1": message });
+  });
+
+  it("needs all seven days", () => {
+    expect(weekHoursSchema.safeParse(week({}).slice(1)).success).toBe(false);
+  });
+});
+
+describe("dateSchema", () => {
+  it("accepts real calendar dates only", () => {
+    expect(dateSchema.safeParse("2027-01-07").success).toBe(true);
+    for (const bad of ["", null, "2027-02-30", "07/01/2027"]) {
+      expect(dateSchema.safeParse(bad).success, String(bad)).toBe(false);
+    }
   });
 });

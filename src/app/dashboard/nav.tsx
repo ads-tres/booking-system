@@ -7,6 +7,7 @@ import { strings } from "@/lib/strings";
 const links = [
   { href: "/dashboard", label: strings.dashboard.nav.overview },
   { href: "/dashboard/services", label: strings.dashboard.nav.services },
+  { href: "/dashboard/hours", label: strings.dashboard.nav.hours },
 ] as const;
 
 export function DashboardNav() {

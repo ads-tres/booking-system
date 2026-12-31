@@ -56,6 +56,45 @@ export const serviceSchema = z.object({
   ),
 });
 
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+const timeOrNull = z.string().transform((t) => (TIME_PATTERN.test(t) ? t : null));
+
+// One weekday. A closed day clears its times; otherwise the times must make sense.
+// "HH:MM" strings compare correctly as text.
+const dayHoursSchema = z
+  .object({
+    is_closed: z.boolean(),
+    has_break: z.boolean(),
+    open_time: timeOrNull,
+    close_time: timeOrNull,
+    break_start: timeOrNull,
+    break_end: timeOrNull,
+  })
+  .transform((d, ctx) => {
+    const closed = { is_closed: true, open_time: null, close_time: null, break_start: null, break_end: null };
+    if (d.is_closed) return closed;
+
+    const fail = (message: string) => {
+      ctx.addIssue({ code: "custom", message });
+      return z.NEVER;
+    };
+    const { open_time, close_time, break_start, break_end } = d;
+    if (!open_time || !close_time) return fail(v.hoursRequired);
+    if (close_time <= open_time) return fail(v.hoursOrder);
+    const open = { is_closed: false, open_time, close_time };
+    if (!d.has_break) return { ...open, break_start: null, break_end: null };
+
+    if (!break_start || !break_end) return fail(v.breakRequired);
+    if (break_end <= break_start) return fail(v.breakOrder);
+    if (break_start <= open_time || break_end >= close_time) return fail(v.breakInside);
+    return { ...open, break_start, break_end };
+  });
+
+// Seven days, index 0 = Sunday. fieldErrors() gives one message per day index.
+export const weekHoursSchema = z.array(dayHoursSchema).length(7);
+
+export const dateSchema = z.iso.date(v.date);
+
 export const idSchema = z.uuid();
 
 // Field errors keyed by field name, first message only.
