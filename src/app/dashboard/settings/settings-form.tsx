@@ -13,7 +13,7 @@ type Values = { name: string; slug: string; phone: string; address: string };
 
 export function SettingsForm({ initial, host }: { initial: Values; host: string }) {
   const [values, setValues] = useState(initial);
-  // Hides the "saved" message as soon as something changes again.
+  // The button says "Saved" until something changes again.
   const [edited, setEdited] = useState(false);
   const [state, action, pending] = useActionState<SettingsFormState, FormData>((prev, formData) => {
     setEdited(false);
@@ -26,7 +26,7 @@ export function SettingsForm({ initial, host }: { initial: Values; host: string 
   };
 
   return (
-    <form action={action} className="space-y-4 rounded-2xl bg-white p-4 shadow-sm" noValidate>
+    <form action={action} className="mt-5.5 space-y-4" noValidate>
       <Field
         label={labels.name}
         name="name"
@@ -71,11 +71,8 @@ export function SettingsForm({ initial, host }: { initial: Values; host: string 
       />
       <FormError message={state.errors?.form} />
       <SubmitButton pending={pending} pendingText={t.saving}>
-        {t.save}
+        <span aria-live="polite">{state.ok && !edited ? t.saved : t.save}</span>
       </SubmitButton>
-      <p role="status" className="text-center text-sm font-medium text-brand-700">
-        {state.ok && !edited && !pending ? t.saved : ""}
-      </p>
     </form>
   );
 }

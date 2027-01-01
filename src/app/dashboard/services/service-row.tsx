@@ -1,9 +1,11 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
-import { deleteService, setServiceActive, updateService, type ServiceFormState } from "./actions";
-import { ServiceFields } from "./service-fields";
-import { FormError } from "@/components/ui";
+import Link from "next/link";
+import { useOptimistic, useState, useTransition } from "react";
+import { setServiceActive } from "./actions";
+import { Icon } from "@/components/icons";
+import { LinkPending } from "@/components/link-pending";
+import { Switch } from "@/components/ui";
 import { formatDuration, formatPrice } from "@/lib/format";
 import { orElse } from "@/lib/or-else";
 import { strings } from "@/lib/strings";
@@ -19,113 +21,47 @@ export type Service = {
 };
 
 export function ServiceRow({ service }: { service: Service }) {
-  const [editing, setEditing] = useState(false);
-  // Close the editor as soon as a save succeeds.
-  const [state, action, saving] = useActionState<ServiceFormState, FormData>(async (prev, formData) => {
-    const result = await orElse(() => updateService(prev, formData), {
-      errors: { form: strings.common.offline },
-      values: Object.fromEntries(formData) as Record<string, string>,
-    });
-    if (result.ok) setEditing(false);
-    return result;
-  }, {});
+  // Moves at once, and back again if it could not be saved.
+  const [isOn, setIsOn] = useOptimistic(service.is_active);
   const [busy, startTransition] = useTransition();
-  const [rowError, setRowError] = useState<string>();
+  const [error, setError] = useState<string>();
 
-  if (editing) {
-    return (
-      <li className="rounded-2xl bg-white p-4 shadow-sm">
-        <form action={action} className="space-y-4" noValidate>
-          <input type="hidden" name="id" value={service.id} />
-          <FormError message={state.errors?.form} />
-          <ServiceFields
-            idPrefix={service.id}
-            values={
-              state.values ?? {
-                name: service.name,
-                price: String(service.price),
-                duration_minutes: String(service.duration_minutes),
-              }
-            }
-            errors={state.errors}
-          />
-          <div className="flex gap-2">
-            <button
-              type="submit"
-              disabled={saving}
-              className="flex-1 rounded-xl bg-brand-700 px-4 py-2.5 font-semibold text-white hover:bg-brand-900 disabled:opacity-60"
-            >
-              {saving ? t.saving : t.save}
-            </button>
-            <button
-              type="button"
-              onClick={() => setEditing(false)}
-              className="flex-1 rounded-xl border border-neutral-300 px-4 py-2.5 font-semibold text-neutral-700 hover:bg-neutral-50"
-            >
-              {t.cancel}
-            </button>
-          </div>
-        </form>
-      </li>
-    );
-  }
-
-  const run = (fn: () => Promise<{ error?: string }>) => {
-    setRowError(undefined);
+  const change = (on: boolean) => {
+    setError(undefined);
     startTransition(async () => {
-      const r = await orElse(fn, { error: strings.common.offline });
-      if (r.error) setRowError(r.error);
+      setIsOn(on);
+      const r = await orElse(() => setServiceActive(service.id, on), { error: strings.common.offline });
+      if (r.error) setError(r.error);
     });
   };
 
   return (
-    <li className={`rounded-2xl bg-white p-4 shadow-sm ${busy ? "opacity-60" : ""}`}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className={`font-semibold break-words ${service.is_active ? "text-neutral-900" : "text-neutral-400"}`}>
-            {service.name}
-            {!service.is_active && (
-              <span className="ml-2 rounded-full bg-neutral-100 px-2 py-0.5 align-middle text-xs font-medium text-neutral-500">
-                {t.hidden}
-              </span>
-            )}
-          </p>
-          <p className="mt-0.5 text-sm text-neutral-600">
-            {formatDuration(service.duration_minutes)} · {formatPrice(service.price)}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setEditing(true)}
-          className="shrink-0 rounded-lg px-3 py-2.5 text-sm font-semibold text-brand-700 hover:bg-brand-50"
+    <li className="border-b border-line">
+      <div className="flex min-h-19.5 items-center gap-2.5">
+        <Link
+          href={`/dashboard/services/${service.id}`}
+          prefetch={false}
+          aria-label={t.editLabel(service.name)}
+          className="relative -ml-2 flex min-w-0 flex-1 items-center gap-2 rounded-xl py-3 pl-2 hover:bg-mist"
         >
-          {t.edit}
-        </button>
+          <span className="min-w-0 flex-1">
+            <span className={`block text-[1.0625rem] leading-6 font-semibold wrap-anywhere ${isOn ? "" : "text-slate"}`}>
+              {service.name}
+            </span>
+            <span className="block text-[0.9375rem] leading-5.5 text-slate">
+              {formatDuration(service.duration_minutes)}, {formatPrice(service.price)}
+            </span>
+          </span>
+          <span className="flex size-10 shrink-0 items-center justify-center text-slate">
+            <Icon name="pencil" />
+          </span>
+          <LinkPending />
+        </Link>
+        <Switch on={isOn} label={t.switchLabel(service.name)} disabled={busy} onChange={change} />
       </div>
-
-      <div className="mt-3 flex gap-2 border-t border-neutral-100 pt-3">
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => run(() => setServiceActive(service.id, !service.is_active))}
-          className="rounded-lg border border-neutral-300 px-3 py-2.5 text-sm text-neutral-700 hover:bg-neutral-50"
-        >
-          {service.is_active ? t.hide : t.show}
-        </button>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => {
-            if (confirm(t.deleteConfirm(service.name))) run(() => deleteService(service.id));
-          }}
-          className="rounded-lg px-3 py-2.5 text-sm text-red-600 hover:bg-red-50"
-        >
-          {t.delete}
-        </button>
-      </div>
-      {rowError && (
-        <p role="alert" className="mt-2 text-sm text-red-600">
-          {rowError}
+      {error && (
+        <p role="alert" className="pb-3 text-sm text-burgundy">
+          {error}
         </p>
       )}
     </li>

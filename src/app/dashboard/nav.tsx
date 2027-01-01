@@ -2,40 +2,53 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Icon, type IconName } from "@/components/icons";
 import { LinkPending } from "@/components/link-pending";
 import { strings } from "@/lib/strings";
 
-const links = [
-  { href: "/dashboard", label: strings.dashboard.nav.bookings },
-  { href: "/dashboard/services", label: strings.dashboard.nav.services },
-  { href: "/dashboard/hours", label: strings.dashboard.nav.hours },
-  { href: "/dashboard/settings", label: strings.dashboard.nav.settings },
-] as const;
+const t = strings.dashboard.nav;
 
+const TABS: { href: string; label: string; icon: IconName }[] = [
+  { href: "/dashboard", label: t.today, icon: "calendar" },
+  { href: "/dashboard/services", label: t.services, icon: "tag" },
+  { href: "/dashboard/hours", label: t.hours, icon: "clock" },
+  { href: "/dashboard/settings", label: t.shop, icon: "shop" },
+];
+
+// At the bottom on phones, within reach of the thumb; at the top on larger screens.
+// Screens inside a tab, like "Add a service", have a back button instead.
 export function DashboardNav() {
   const pathname = usePathname();
+  if (!TABS.some((tab) => tab.href === pathname)) return null;
   return (
-    <nav className="mx-auto flex max-w-3xl gap-1 overflow-x-auto px-2" aria-label="Dashboard">
-      {links.map((l) => {
-        const active = l.href === "/dashboard"
-          ? pathname === l.href || pathname.startsWith("/dashboard/bookings")
-          : pathname.startsWith(l.href);
-        return (
-          <Link
-            key={l.href}
-            href={l.href}
-            aria-current={active ? "page" : undefined}
-            className={`relative border-b-2 px-3 py-2.5 text-sm font-medium whitespace-nowrap ${
-              active
-                ? "border-brand-700 text-brand-700"
-                : "border-transparent text-neutral-600 hover:text-neutral-900"
-            }`}
-          >
-            {l.label}
-            <LinkPending />
-          </Link>
-        );
-      })}
+    <nav
+      aria-label={t.label}
+      className="sticky bottom-0 z-20 border-t border-line bg-white md:top-0 md:bottom-auto md:-order-1 md:border-t-0 md:border-b"
+    >
+      <ul className="mx-auto grid h-19 max-w-lg grid-cols-4 px-2.5 pt-2">
+        {TABS.map(({ href, label, icon }) => {
+          const active = pathname === href;
+          return (
+            <li key={href}>
+              <Link
+                href={href}
+                aria-current={active ? "page" : undefined}
+                className={`flex flex-col items-center gap-0.5 rounded-xl pb-1 text-[0.8125rem] leading-4.5 ${
+                  active ? "font-semibold text-navy" : "font-medium text-slate hover:text-navy"
+                }`}
+              >
+                <span
+                  className={`relative flex h-8 w-14 items-center justify-center rounded-xl ${active ? "bg-navy-tint" : ""}`}
+                >
+                  <Icon name={icon} className="size-5.5" />
+                  <LinkPending />
+                </span>
+                {label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
     </nav>
   );
 }

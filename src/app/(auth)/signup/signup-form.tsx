@@ -20,15 +20,15 @@ export function SignupForm() {
 
   if (state.checkEmail && state.email) {
     return (
-      <div role="status" className="rounded-2xl bg-brand-50 p-5">
-        <h2 className="font-semibold text-brand-900">{t.checkEmailTitle}</h2>
-        <p className="mt-1 text-sm text-neutral-700">{t.checkEmailBody(state.email)}</p>
+      <div role="status" className="rounded-xl bg-mist p-5">
+        <h2 className="title-section">{t.checkEmailTitle}</h2>
+        <p className="mt-1 wrap-anywhere text-slate">{t.checkEmailBody(state.email)}</p>
       </div>
     );
   }
 
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <form action={action} className="space-y-4.5" noValidate>
       <FormError message={state.errors?.form} />
       <Field
         label={t.email}

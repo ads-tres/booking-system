@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { botCalls, createShop, fillCustomer, logIn, openTimes, resetBot, slot, type Shop } from "./helpers";
+import { botCalls, chooseTime, createShop, fillCustomer, logIn, openLater, openTimes, resetBot, type Shop } from "./helpers";
 
 const OWNER_CHAT = 5_123_456_789;
 
@@ -26,8 +26,8 @@ async function writeToBot(request: APIRequestContext, text: string, { type = "pr
   });
 }
 
-async function openSettings(page: Page) {
-  await page.getByRole("link", { name: "Settings", exact: true }).click();
+async function openMyShop(page: Page) {
+  await page.getByRole("link", { name: "My shop", exact: true }).click();
   await expect(page.getByRole("heading", { name: "New bookings on Telegram" })).toBeVisible();
 }
 
@@ -35,7 +35,7 @@ const comeBack = (page: Page) => page.evaluate(() => document.dispatchEvent(new 
 
 async function connect(page: Page, request: APIRequestContext, shop: Shop) {
   await logIn(page, shop);
-  await openSettings(page);
+  await openMyShop(page);
   const start = await tapConnect(page);
   const answer = await (await writeToBot(request, start)).json();
   expect(answer).toMatchObject({ method: "sendMessage", chat_id: OWNER_CHAT });
@@ -47,9 +47,9 @@ async function connect(page: Page, request: APIRequestContext, shop: Shop) {
 
 async function book(page: Page, shop: Shop, time: string, name: string) {
   await openTimes(page, shop.slug, "Fri");
-  await slot(page, time).click();
+  await chooseTime(page, time);
   await fillCustomer(page, name, "0922334455");
-  await page.getByRole("button", { name: "Book now" }).click();
+  await page.getByRole("button", { name: `Book ${time}` }).click();
   await expect(page.getByRole("heading", { name: "You're booked" })).toBeVisible();
 }
 
@@ -64,38 +64,37 @@ test("the owner connects Telegram and hears about customers' bookings", async ({
   await resetBot();
 
   const customer = await (await browser.newContext()).newPage();
-  await book(customer, shop, "9:00 AM", "Sara Tesfaye");
+  await book(customer, shop, "9:00", "Sara Tesfaye");
   await expect.poll(async () => (await alerts()).length).toBe(1);
   const [alert] = await alerts();
   expect(alert.chat_id).toBe(OWNER_CHAT);
-  expect(alert.text).toMatch(/^New booking\n\nSara Tesfaye, 0922334455\nHaircut\nFri, \d+ \w+ \d{4}\n9:00 AM \(3:00 local\)$/);
+  expect(alert.text).toMatch(/^New booking\n\nSara Tesfaye, 0922334455\nHaircut\nFri, \d+ \w+ \d{4}\n9:00 \(3:00 local\)$/);
 
   // No alert for a booking the owner adds, or after turning alerts off.
   await page.goto(`/dashboard/bookings/new?service=${shop.serviceId}`);
-  await page.getByRole("link", { name: "Later" }).click();
-  await expect(page.getByRole("link", { name: "Earlier" })).toBeVisible();
-  await slot(page, "4:00 PM").click();
+  await openLater(page);
+  await chooseTime(page, "16:00");
   await page.getByLabel("Customer name").fill("Phone Customer");
   await page.getByLabel("Customer phone").fill("0911000009");
   await page.getByRole("button", { name: "Add booking" }).click();
   await expect(page.getByText("Booking added: Phone Customer")).toBeVisible();
 
-  await openSettings(page);
+  await openMyShop(page);
   page.on("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Turn off" }).click();
   await expect(page.getByRole("button", { name: "Connect Telegram" })).toBeVisible();
-  await book(customer, shop, "11:00 AM", "Hana Bekele");
+  await book(customer, shop, "11:00", "Hana Bekele");
   await customer.waitForTimeout(1000);
   expect(await alerts()).toHaveLength(1);
 });
 
-test("a blocked bot never stops a booking, and Settings shows alerts are off", async ({ page, browser, request }) => {
+test("a blocked bot never stops a booking, and My shop shows alerts are off", async ({ page, browser, request }) => {
   const shop = await createShop();
   await connect(page, request, shop);
   await resetBot({ blocked: true });
 
   const customer = await (await browser.newContext()).newPage();
-  await book(customer, shop, "9:00 AM", "Sara Tesfaye");
+  await book(customer, shop, "9:00", "Sara Tesfaye");
   await expect.poll(async () => (await alerts()).length).toBe(1);
 
   await page.getByRole("button", { name: "Send a test message" }).click();
@@ -106,7 +105,7 @@ test("a blocked bot never stops a booking, and Settings shows alerts are off", a
 test("only Telegram can connect a chat, only in private, and a link works once", async ({ page, request }) => {
   const shop = await createShop();
   await logIn(page, shop);
-  await openSettings(page);
+  await openMyShop(page);
   const start = await tapConnect(page);
   // The page is not stuck while Telegram is open.
   await expect(page.getByRole("button", { name: "Connect Telegram" })).toBeEnabled();

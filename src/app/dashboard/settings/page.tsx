@@ -1,3 +1,5 @@
+import { logout } from "@/app/(auth)/actions";
+import { buttonStyles } from "@/components/ui";
 import { getBookingUrl, getHost } from "@/lib/booking-url";
 import { requireBusiness } from "@/lib/owner";
 import { strings } from "@/lib/strings";
@@ -21,21 +23,19 @@ export default async function SettingsPage() {
     : null;
   if (telegram?.error) throw new Error(`Could not load Telegram link: ${telegram.error.message}`);
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-neutral-900">{t.title}</h1>
-        <p className="mt-1 text-sm text-neutral-600">{strings.onboarding.subtitle}</p>
-      </div>
-      <section>
-        <h2 className="mb-2 text-sm font-semibold text-neutral-700">{strings.dashboard.yourLink}</h2>
-        <CopyLink url={await getBookingUrl(business.slug)} />
-        <a
-          href={`/b/${business.slug}`}
-          target="_blank"
-          className="mt-1 inline-block py-2 text-sm font-semibold text-brand-700"
-        >
-          {t.viewPage}
-        </a>
+    <div className="px-5 pt-6.5 pb-5">
+      <h1 className="title-page">{t.title}</h1>
+      <section className="mt-3.5 rounded-[14px] bg-mist p-4.5">
+        <h2 className="text-[0.9375rem] leading-5.5 text-slate">{t.yourLink}</h2>
+        <p className="mt-0.5 font-serif text-[1.4375rem] leading-7.5 font-semibold tracking-[-0.01em] wrap-anywhere">
+          /b/{business.slug}
+        </p>
+        <div className="mt-3.5 grid grid-cols-2 gap-2">
+          <CopyLink url={await getBookingUrl(business.slug)} className={buttonStyles.outline} />
+          <a href={`/b/${business.slug}`} target="_blank" className={buttonStyles.outline}>
+            {t.viewPage}
+          </a>
+        </div>
       </section>
       {telegram && <TelegramAlerts connected={openChat(telegram.data?.chat ?? null, business.id) !== null} />}
       <SettingsForm
@@ -47,6 +47,11 @@ export default async function SettingsPage() {
           address: business.address ?? "",
         }}
       />
+      <form action={logout} className="mt-3 text-center">
+        <button type="submit" className="min-h-11 px-4 font-semibold hover:text-navy">
+          {strings.auth.logout}
+        </button>
+      </form>
     </div>
   );
 }

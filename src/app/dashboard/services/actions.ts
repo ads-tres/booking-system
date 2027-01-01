@@ -1,20 +1,16 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireBusiness } from "@/lib/owner";
 import { strings } from "@/lib/strings";
 import { fieldErrors, idSchema, serviceSchema } from "@/lib/validation";
 
-export type ServiceFormState = {
-  ok?: boolean;
-  errors?: Record<string, string>;
-  values?: Record<string, string>;
-  // Changes after every success so forms know to reset.
-  savedAt?: number;
-};
+export type ServiceFormState = { errors?: Record<string, string> };
 
 const t = strings.services;
 const generic = strings.auth.errors.generic;
+const LIST = "/dashboard/services";
 
 function readForm(formData: FormData) {
   return {
@@ -25,24 +21,21 @@ function readForm(formData: FormData) {
 }
 
 export async function createService(_prev: ServiceFormState, formData: FormData): Promise<ServiceFormState> {
-  const values = readForm(formData);
-  const parsed = serviceSchema.safeParse(values);
-  if (!parsed.success) return { errors: fieldErrors(parsed.error), values };
+  const parsed = serviceSchema.safeParse(readForm(formData));
+  if (!parsed.success) return { errors: fieldErrors(parsed.error) };
 
   const { supabase, business } = await requireBusiness();
   const { error } = await supabase.from("services").insert({ ...parsed.data, business_id: business.id });
-  if (error) return { errors: { form: generic }, values };
+  if (error) return { errors: { form: generic } };
 
-  refresh();
-  return { ok: true, savedAt: Date.now() };
+  redirect(LIST);
 }
 
 export async function updateService(_prev: ServiceFormState, formData: FormData): Promise<ServiceFormState> {
-  const values = readForm(formData);
   const id = idSchema.safeParse(formData.get("id"));
-  if (!id.success) return { errors: { form: t.notFound }, values };
-  const parsed = serviceSchema.safeParse(values);
-  if (!parsed.success) return { errors: fieldErrors(parsed.error), values };
+  if (!id.success) return { errors: { form: t.notFound } };
+  const parsed = serviceSchema.safeParse(readForm(formData));
+  if (!parsed.success) return { errors: fieldErrors(parsed.error) };
 
   const { supabase, business } = await requireBusiness();
   const { data, error } = await supabase
@@ -51,11 +44,10 @@ export async function updateService(_prev: ServiceFormState, formData: FormData)
     .eq("id", id.data)
     .eq("business_id", business.id)
     .select("id");
-  if (error) return { errors: { form: generic }, values };
-  if (!data?.length) return { errors: { form: t.notFound }, values };
+  if (error) return { errors: { form: generic } };
+  if (!data?.length) return { errors: { form: t.notFound } };
 
-  refresh();
-  return { ok: true, savedAt: Date.now() };
+  redirect(LIST);
 }
 
 export async function setServiceActive(id: string, isActive: boolean): Promise<{ error?: string }> {
@@ -86,10 +78,10 @@ export async function deleteService(id: string): Promise<{ error?: string }> {
     .delete()
     .eq("id", parsed.data)
     .eq("business_id", business.id);
-  // 23503: bookings still point at this service (on delete restrict).
-  if (error?.code === "23503") return { error: t.deleteHasBookings };
+  // Bookings still point at this service (on delete restrict). Postgres 18 and newer
+  // call that 23001, older versions 23503.
+  if (error?.code === "23503" || error?.code === "23001") return { error: t.deleteHasBookings };
   if (error) return { error: generic };
 
-  refresh();
-  return {};
+  redirect(LIST);
 }

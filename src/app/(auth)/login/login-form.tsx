@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState, type ReactNode } from "react";
 import { login, type AuthState } from "../actions";
-import { Field, FormError, SubmitButton } from "@/components/ui";
+import { buttonStyles, Field, FormError, SubmitButton } from "@/components/ui";
 import { orElse } from "@/lib/or-else";
 import { strings } from "@/lib/strings";
 
@@ -27,7 +27,7 @@ export function LoginForm({ nextField, notice }: Props) {
   );
 
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <form action={action} className="space-y-4.5" noValidate>
       {state.errors ? <FormError message={state.errors.form} /> : notice}
       {nextField}
       <Field
@@ -51,8 +51,8 @@ export function LoginForm({ nextField, notice }: Props) {
       <SubmitButton pending={pending} pendingText={t.loginPending}>
         {t.loginButton}
       </SubmitButton>
-      <p className="text-center text-sm">
-        <Link href="/forgot-password" className="inline-block py-2 font-semibold text-brand-700 hover:underline">
+      <p className="!mt-2 text-center">
+        <Link href="/forgot-password" className={buttonStyles.link}>
           {t.forgotLink}
         </Link>
       </p>

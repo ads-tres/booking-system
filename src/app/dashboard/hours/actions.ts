@@ -16,7 +16,6 @@ export type ClosedDateFormState = {
   error?: string;
   // Shown after a success, for example when the date already has bookings.
   notice?: string;
-  savedAt?: number;
 };
 
 const t = strings.closedDates;
@@ -77,7 +76,7 @@ export async function addClosedDate(
     .lt("start_at", end.toISOString());
 
   refresh();
-  return { savedAt: Date.now(), notice: count ? t.hasBookings(count) : undefined };
+  return { notice: count ? t.hasBookings(count) : undefined };
 }
 
 export async function removeClosedDate(id: string): Promise<{ error?: string }> {

@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import type { ReactNode } from "react";
-import { formatDate, formatPrice } from "@/lib/format";
-import { getConfirmation } from "@/lib/public-booking";
+import { Booked } from "@/components/booking/booked";
+import { Icon } from "@/components/icons";
+import { LinkPending } from "@/components/link-pending";
+import { buttonStyles } from "@/components/ui";
+import { getConfirmation, getHoursOn } from "@/lib/public-booking";
 import { strings } from "@/lib/strings";
-import { formatEthiopianTime, formatTime, todayIn } from "@/lib/time";
+import { todayIn } from "@/lib/time";
 
 const t = strings.confirmation;
 
@@ -16,78 +18,40 @@ export const metadata: Metadata = {
   referrer: "no-referrer",
 };
 
-const TITLES = {
-  confirmed: t.title,
-  cancelled: t.cancelledTitle,
-  completed: t.pastTitle,
-  no_show: t.pastTitle,
-};
-
 export default async function ConfirmationPage({ params }: PageProps<"/b/[slug]/confirmed/[bookingId]">) {
   const { slug, bookingId } = await params;
   const booking = await getConfirmation(bookingId);
   if (!booking) notFound();
 
-  const start = new Date(booking.start_at);
-  const localTime = formatEthiopianTime(start, booking.timezone);
+  const date = todayIn(booking.timezone, new Date(booking.start_at));
+  const hours = await getHoursOn(slug, booking.business_name, date);
   const isConfirmed = booking.status === "confirmed";
 
   return (
-    <div className="space-y-6">
-      <header>
-        <p className="font-medium break-words text-brand-700">{booking.business_name}</p>
-        <h1 className="text-2xl font-bold text-neutral-900">{TITLES[booking.status]}</h1>
+    <Booked booking={booking} hours={hours}>
+      {isConfirmed && <p className="mx-2 my-3.5 text-center text-[0.9375rem] leading-5.5 text-balance text-slate">{t.keep}</p>}
+      <div className="mt-auto flex flex-col gap-1 pt-2">
         {isConfirmed && (
-          <p className="mt-1 break-words text-neutral-600">{t.greeting(booking.customer_name)}</p>
+          // Not a <Link>: the phone opens this file with its own calendar.
+          <a href={`/b/${encodeURIComponent(slug)}/confirmed/${bookingId}/calendar`} className={buttonStyles.primary}>
+            {t.calendar}
+          </a>
         )}
-      </header>
-
-      <dl className="divide-y divide-neutral-100 rounded-2xl border border-neutral-200 px-4">
-        <Row label={t.service}>{booking.service_name}</Row>
-        <Row label={t.date}>{formatDate(todayIn(booking.timezone, start))}</Row>
-        <Row label={t.time}>
-          {formatTime(start, booking.timezone)}
-          {localTime && (
-            <span className="font-normal text-neutral-600"> ({strings.booking.localTime(localTime)})</span>
-          )}
-        </Row>
-        <Row label={t.price}>{formatPrice(booking.price)}</Row>
-        {booking.business_address && <Row label={t.place}>{booking.business_address}</Row>}
-      </dl>
-
-      {isConfirmed && (
-        <div className="space-y-2 text-neutral-700">
-          <p>{t.keep}</p>
-          {booking.business_phone && (
-            <p>
-              {t.change}{" "}
-              <a
-                href={`tel:${booking.business_phone.replaceAll(" ", "")}`}
-                className="inline-block py-2 font-semibold whitespace-nowrap text-brand-700"
-              >
-                {booking.business_phone}
-              </a>
-            </p>
-          )}
-        </div>
-      )}
-
-      <Link
-        href={`/b/${encodeURIComponent(slug)}`}
-        prefetch={false}
-        className="block rounded-xl border border-neutral-300 px-5 py-3 text-center font-semibold text-neutral-800 hover:bg-neutral-50"
-      >
-        {t.another}
-      </Link>
-    </div>
-  );
-}
-
-function Row({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex justify-between gap-4 py-3">
-      <dt className="text-neutral-600">{label}</dt>
-      <dd className="min-w-0 text-right font-semibold break-words text-neutral-900">{children}</dd>
-    </div>
+        {isConfirmed && booking.business_phone && (
+          <a href={`tel:${booking.business_phone.replaceAll(" ", "")}`} className={`${buttonStyles.link} justify-center gap-2`}>
+            <Icon name="phone" />
+            {t.change}
+          </a>
+        )}
+        <Link
+          href={`/b/${encodeURIComponent(slug)}`}
+          prefetch={false}
+          className={`relative ${isConfirmed ? `${buttonStyles.link} justify-center rounded-xl` : buttonStyles.primary}`}
+        >
+          {t.another}
+          <LinkPending />
+        </Link>
+      </div>
+    </Booked>
   );
 }

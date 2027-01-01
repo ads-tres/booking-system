@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: t.resetTitle, robots: { index: false 
 export default function ResetPasswordPage({ searchParams }: PageProps<"/reset-password">) {
   return (
     <AuthShell title={t.resetTitle}>
-      <Suspense fallback={<div className="h-40 animate-pulse rounded-xl bg-neutral-100" aria-busy="true" />}>
+      <Suspense fallback={<div className="h-40 animate-pulse rounded-xl bg-mist" aria-busy="true" />}>
         <ResetPassword searchParams={searchParams} />
       </Suspense>
     </AuthShell>

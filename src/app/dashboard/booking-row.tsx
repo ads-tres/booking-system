@@ -1,119 +1,152 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { setBookingStatus } from "./actions";
+import { buttonStyles } from "@/components/ui";
 import type { BookingStatus } from "@/lib/agenda";
 import { orElse } from "@/lib/or-else";
 import { strings } from "@/lib/strings";
 
 const t = strings.bookings;
 
-type Props = {
+export type BookingView = {
   id: string;
   status: BookingStatus;
   time: string;
   localTime: string | null;
   customer: string;
   phone: string;
-  service: string;
-  isToday: boolean;
+  service: string; // "Haircut, 30 min"
+  price: string;
+  canMark: boolean; // done or no-show: only on the day itself
 };
 
-const BADGE: Record<BookingStatus, string> = {
-  confirmed: "",
-  completed: "bg-brand-100 text-brand-900",
-  no_show: "bg-amber-100 text-amber-900",
-  cancelled: "bg-neutral-200 text-neutral-700",
+type Props = {
+  booking: BookingView;
+  isNext: boolean;
+  isOpen: boolean;
+  onToggle: () => void;
+  onChanged: () => void;
 };
 
-export function BookingRow({ id, status, time, localTime, customer, phone, service, isToday }: Props) {
+const quiet = `${buttonStyles.choice} border-line bg-white hover:bg-mist`;
+
+export function BookingRow({ booking, isNext, isOpen, onToggle, onChanged }: Props) {
+  const { id, status, time, localTime, customer, phone, service, price, canMark } = booking;
   const [busy, startTransition] = useTransition();
+  const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string>();
-  const isOpen = status === "confirmed";
+  const panelId = useId();
+  const isComing = status === "confirmed";
 
   const change = (next: BookingStatus) => {
     setError(undefined);
     startTransition(async () => {
       const r = await orElse(() => setBookingStatus(id, next), { error: strings.common.offline });
-      if (r.error) setError(r.error);
+      if (r.error) return setError(r.error);
+      setAsking(false);
+      onChanged();
     });
   };
 
-  const button = "rounded-lg px-3 py-2.5 text-sm font-medium disabled:opacity-60";
-
   return (
-    <li className={`rounded-2xl bg-white p-4 shadow-sm ${busy ? "opacity-60" : ""}`}>
-      <div className="flex items-start justify-between gap-3">
-        <p className={`font-semibold ${status === "cancelled" ? "text-neutral-500 line-through" : "text-neutral-900"}`}>
-          {time}
-          {localTime && (
-            <span className="font-normal text-neutral-600"> ({strings.booking.localTime(localTime)})</span>
-          )}
-        </p>
-        {!isOpen && (
-          <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${BADGE[status]}`}>
-            {t.status[status]}
-          </span>
+    <li className={`grid grid-cols-[3.75rem_minmax(0,1fr)] ${busy ? "opacity-60" : ""}`}>
+      <p className={`pt-2.5 text-[0.9375rem] leading-5.5 font-semibold ${isComing ? "" : "text-slate"}`}>
+        {time}
+        {localTime && (
+          <span className="block text-xs leading-4 font-normal text-slate">{strings.booking.localTime(localTime)}</span>
         )}
-      </div>
-      <p className="mt-1 break-words text-neutral-900">{customer}</p>
-      <p className="text-sm break-words text-neutral-600">{service}</p>
-      <a
-        href={`tel:${phone.replaceAll(" ", "")}`}
-        aria-label={t.call(customer, phone)}
-        className="inline-block py-2.5 text-sm font-medium text-brand-700"
+      </p>
+      <div
+        className={`rounded-xl border ${
+          isNext ? "border-honey-line bg-honey-tint" : isComing ? "border-line bg-white" : "border-transparent bg-mist"
+        }`}
       >
-        {phone}
-      </a>
+        <button
+          type="button"
+          aria-expanded={isOpen}
+          aria-controls={panelId}
+          onClick={() => {
+            setAsking(false);
+            setError(undefined);
+            onToggle();
+          }}
+          className={`flex min-h-14 w-full items-center justify-between gap-2 rounded-xl px-3.5 py-2 text-left ${isComing ? "" : "text-slate"}`}
+        >
+          <span className="min-w-0">
+            <span className="block text-[1.0625rem] leading-5.5 font-semibold wrap-anywhere">{customer}</span>
+            <span className="block text-sm wrap-anywhere text-slate">
+              {service}
+              {isOpen && `, ${price}`}
+            </span>
+          </span>
+          <span className="shrink-0 text-sm font-semibold text-slate">
+            {isNext ? strings.dashboard.next : t.status[status]}
+          </span>
+        </button>
 
-      <div className="mt-1 flex flex-wrap gap-2 border-t border-neutral-100 pt-3">
-        {isOpen && isToday && (
-          <>
+        <div id={panelId} hidden={!isOpen} className="px-3 pb-3">
+          {!isComing ? (
             <button
               type="button"
               disabled={busy}
-              onClick={() => change("completed")}
-              className={`${button} bg-brand-700 text-white hover:bg-brand-900`}
+              onClick={() => change("confirmed")}
+              className={`${buttonStyles.choice} w-full border-transparent bg-white text-navy hover:bg-navy-tint`}
             >
-              {t.complete}
+              {t.undo}
             </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => change("no_show")}
-              className={`${button} border border-neutral-300 text-neutral-700 hover:bg-neutral-50`}
-            >
-              {t.noShow}
-            </button>
-          </>
-        )}
-        {isOpen ? (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              if (confirm(t.cancelConfirm(customer, time))) change("cancelled");
-            }}
-            className={`${button} text-red-600 hover:bg-red-50`}
-          >
-            {t.cancel}
-          </button>
-        ) : (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => change("confirmed")}
-            className={`${button} border border-neutral-300 text-neutral-700 hover:bg-neutral-50`}
-          >
-            {t.undo}
-          </button>
-        )}
+          ) : asking ? (
+            <>
+              <p className="mx-0.5 mb-2.5 text-[0.9375rem] leading-5.5 wrap-anywhere">{t.cancelAsk(customer.split(" ")[0])}</p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => change("cancelled")}
+                  className={`${buttonStyles.choice} border-burgundy bg-burgundy text-white`}
+                >
+                  {t.cancelYes}
+                </button>
+                <button type="button" disabled={busy} onClick={() => setAsking(false)} className={quiet}>
+                  {t.cancelNo}
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="mx-0.5 mb-2 text-sm text-slate">{phone}</p>
+              <div className="grid grid-cols-2 gap-2">
+                {canMark && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => change("completed")}
+                      className={`${buttonStyles.choice} border-navy bg-navy text-white hover:bg-navy-dark`}
+                    >
+                      {t.complete}
+                    </button>
+                    <button type="button" disabled={busy} onClick={() => change("no_show")} className={quiet}>
+                      {t.noShow}
+                    </button>
+                  </>
+                )}
+                <a href={`tel:${phone.replaceAll(" ", "")}`} aria-label={t.callLabel(customer)} className={quiet}>
+                  {t.call}
+                </a>
+                <button type="button" disabled={busy} onClick={() => setAsking(true)} className={`${quiet} text-burgundy`}>
+                  {t.cancel}
+                </button>
+              </div>
+            </>
+          )}
+          {error && (
+            <p role="alert" className="mx-0.5 mt-2 text-sm text-burgundy">
+              {error}
+            </p>
+          )}
+        </div>
       </div>
-      {error && (
-        <p role="alert" className="mt-2 text-sm text-red-600">
-          {error}
-        </p>
-      )}
     </li>
   );
 }

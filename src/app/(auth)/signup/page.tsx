@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { AuthShell } from "@/components/ui";
+import tero from "@/images/tero-card.webp";
+import { Picture } from "@/components/picture";
+import { AuthShell, buttonStyles } from "@/components/ui";
 import { strings } from "@/lib/strings";
 import { SignupForm } from "./signup-form";
 
@@ -11,12 +13,13 @@ export default function SignupPage() {
   return (
     <AuthShell title={t.signupTitle} subtitle={t.signupSubtitle}>
       <SignupForm />
-      <p className="mt-6 text-center text-sm text-neutral-600">
+      <p className="py-3 text-center text-slate">
         {t.haveAccount}{" "}
-        <Link href="/login" className="font-semibold text-brand-700 hover:underline">
+        <Link href="/login" className={buttonStyles.link}>
           {t.loginLink}
         </Link>
       </p>
+      <Picture src={tero} className="mx-auto mt-auto h-51.5 w-auto pb-5" />
     </AuthShell>
   );
 }

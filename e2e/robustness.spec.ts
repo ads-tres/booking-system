@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createShop, fillCustomer, logIn, openTimes, setMode, slot, sql } from "./helpers";
+import { chooseTime, createShop, fillCustomer, logIn, openTimes, setMode, sql } from "./helpers";
 
 test.afterEach(() => setMode({}));
 
@@ -7,6 +7,7 @@ const OWNER_PAGES = [
   "/dashboard",
   "/dashboard/bookings/new",
   "/dashboard/services",
+  "/dashboard/services/new",
   "/dashboard/hours",
   "/dashboard/settings",
 ];
@@ -31,8 +32,15 @@ test("every page fits a 360px phone, even with very long names", async ({ page }
     [shop.id, shop.serviceId, long],
   );
 
+  // Seven days from now at 10:00 in Addis Ababa: the step with name and phone.
+  const at = new Date(Date.now() + 7 * 86_400_000).toISOString().replace(/T.*/, "T07:00:00.000Z");
+  const details = `service=${shop.serviceId}&date=${at.slice(0, 10)}&at=${at}`;
+
   for (const path of [
     "/",
+    "/example",
+    "/example?service=00000000-0000-4000-8000-000000000001",
+    `/example/booked?service=00000000-0000-4000-8000-000000000001&at=${at}`,
     "/login",
     "/signup",
     "/forgot-password",
@@ -41,13 +49,19 @@ test("every page fits a 360px phone, even with very long names", async ({ page }
     "/no-such-page",
     `/b/${shop.slug}`,
     `/b/${shop.slug}?service=${shop.serviceId}`,
+    `/b/${shop.slug}?${details}`,
     `/b/${shop.slug}/confirmed/${booking.id}`,
     "/b/no-such-shop",
   ]) {
     await expectFits(page, path);
   }
   await logIn(page, shop);
-  for (const path of [...OWNER_PAGES, `/dashboard/bookings/new?service=${shop.serviceId}`]) {
+  for (const path of [
+    ...OWNER_PAGES,
+    `/dashboard/services/${shop.serviceId}`,
+    `/dashboard/bookings/new?service=${shop.serviceId}`,
+    `/dashboard/bookings/new?${details}`,
+  ]) {
     await expectFits(page, path);
   }
 });
@@ -55,7 +69,7 @@ test("every page fits a 360px phone, even with very long names", async ({ page }
 test("an outage shows an error with a way to try again, and logs nobody out", async ({ page }) => {
   const shop = await createShop();
   await logIn(page, shop);
-  for (const path of [...OWNER_PAGES, `/b/${shop.slug}`]) {
+  for (const path of [...OWNER_PAGES, `/dashboard/services/${shop.serviceId}`, `/b/${shop.slug}`]) {
     await setMode({ down: true });
     await page.goto(path);
     await expect(page.getByRole("heading", { name: "Something went wrong" })).toBeVisible();
@@ -86,16 +100,16 @@ for (const when of ["after the page settled", "right after the page opened"]) {
 test("losing the internet while booking keeps the form, and trying again works", async ({ page, context }) => {
   const shop = await createShop();
   await openTimes(page, shop.slug, "Thu");
-  await slot(page, "11:00 AM").click();
+  await chooseTime(page, "11:00");
   await fillCustomer(page, "Meron Tadesse", "0955667788");
 
   await context.setOffline(true);
-  await page.getByRole("button", { name: "Book now" }).click();
+  await page.getByRole("button", { name: "Book 11:00" }).click();
   await expect(page.getByText("Could not connect.")).toBeVisible();
   await expect(page.getByLabel("Your name")).toHaveValue("Meron Tadesse");
 
   await context.setOffline(false);
-  await page.getByRole("button", { name: "Book now" }).click();
+  await page.getByRole("button", { name: "Book 11:00" }).click();
   await expect(page.getByRole("heading", { name: "You're booked" })).toBeVisible();
 });
 
@@ -109,7 +123,7 @@ test("logging in works when tapped before the page has finished loading", async 
   await page.getByLabel("Email").fill(shop.email);
   await page.getByLabel("Password").fill("secret123");
   await page.getByRole("button", { name: "Log in" }).click({ noWaitAfter: true });
-  await expect(page.getByRole("heading", { name: "Working hours" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("heading", { name: "Hours" })).toBeVisible({ timeout: 15_000 });
 });
 
 test("other websites cannot show our pages in a frame", async ({ request }) => {
@@ -153,26 +167,29 @@ test("losing the internet never loses what an owner typed", async ({ page, conte
     await kept("Business name", "Offline Tutor");
     await kept("Phone", "0911223344");
   });
-  await expect(page.getByText("No bookings today.")).toBeVisible();
-
-  await page.getByRole("link", { name: "Services", exact: true }).click();
+  await page.getByRole("link", { name: "Add a service" }).click();
   await page.getByLabel("Service name").fill("Maths lesson");
-  await page.getByLabel("Price (ETB)").fill("300");
-  await page.getByLabel("Duration (minutes)").fill("60");
+  await page.getByLabel("Price in ETB").fill("300");
+  await page.getByRole("button", { name: "Another length" }).click();
+  await page.getByLabel("Minutes").fill("75");
   await pressTwice("Add service", async () => {
     await kept("Service name", "Maths lesson");
-    await kept("Price (ETB)", "300");
-    await kept("Duration (minutes)", "60");
+    await kept("Price in ETB", "300");
+    await kept("Minutes", "75");
   });
-  await expect(page.getByText("1 h · 300 ETB")).toBeVisible();
+  await expect(page.getByText("1 h 15 min, 300 ETB")).toBeVisible();
 
   await page.getByRole("link", { name: "Hours", exact: true }).click();
   await page.getByRole("button", { name: "Monday: Add a break" }).click();
-  await pressTwice("Save hours", () => expect(page.getByRole("button", { name: "Monday: Add a break" })).toHaveCount(0));
-  await expect(page.getByText("Hours saved.")).toBeVisible();
+  await pressTwice("Save hours", async () => {
+    await expect(page.getByRole("button", { name: "Monday: Add a break" })).toHaveCount(0);
+    await kept("Monday opens at", "09:00");
+    await kept("Saturday closes at", "18:00");
+  });
+  await expect(page.getByRole("button", { name: "Saved" })).toBeVisible();
 
-  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await page.getByRole("link", { name: "My shop", exact: true }).click();
   await field("Address").fill("Bole, near Edna Mall");
-  await pressTwice("Save", () => kept("Address", "Bole, near Edna Mall"));
-  await expect(page.getByText("Settings saved.")).toBeVisible();
+  await pressTwice("Save changes", () => kept("Address", "Bole, near Edna Mall"));
+  await expect(page.getByRole("button", { name: "Saved" })).toBeVisible();
 });

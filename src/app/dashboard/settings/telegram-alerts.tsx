@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { FormError } from "@/components/ui";
+import { buttonStyles, FormError } from "@/components/ui";
 import { orElse } from "@/lib/or-else";
 import { strings } from "@/lib/strings";
 import { RefreshOnReturn } from "../refresh-on-return";
@@ -22,33 +22,31 @@ export function TelegramAlerts({ connected }: { connected: boolean }) {
     });
   };
 
-  const button = "rounded-xl border border-neutral-300 px-4 py-3 text-sm font-semibold disabled:opacity-60";
-
   return (
-    <section className="rounded-2xl bg-white p-4 shadow-sm" aria-labelledby="telegram-title">
+    <section className="mt-3 rounded-[14px] border border-line p-4.5" aria-labelledby="telegram-title">
       {/* Owners come back here from the Telegram app: show at once that it worked. */}
       <RefreshOnReturn />
       <div className="flex items-start justify-between gap-3">
-        <h2 id="telegram-title" className="font-semibold text-neutral-900">
+        <h2 id="telegram-title" className="title-section">
           {t.title}
         </h2>
         {connected && (
-          <span className="shrink-0 rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-900">
+          <span className="shrink-0 rounded-full bg-navy-tint px-2.5 py-1 text-sm leading-4 font-semibold text-navy">
             {t.on}
           </span>
         )}
       </div>
-      <p className="mt-1 mb-4 text-sm text-neutral-600">{connected ? t.bodyOn : t.bodyOff}</p>
+      <p className="mt-1 mb-3.5 text-[0.9375rem] leading-5.5 text-slate">{connected ? t.bodyOn : t.bodyOff}</p>
       {connected ? (
-        <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={busy} onClick={() => run(sendTestAlert)} className={`${button} text-neutral-900`}>
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" disabled={busy} onClick={() => run(sendTestAlert)} className={`${buttonStyles.choice} min-h-11 border-line bg-white leading-5 hover:bg-mist`}>
             {t.sendTest}
           </button>
           <button
             type="button"
             disabled={busy}
             onClick={() => confirm(t.disconnectConfirm) && run(disconnectTelegram)}
-            className={`${button} border-transparent text-red-600`}
+            className={`${buttonStyles.choice} min-h-11 border-line bg-white text-burgundy hover:bg-mist`}
           >
             {t.disconnect}
           </button>
@@ -58,7 +56,7 @@ export function TelegramAlerts({ connected }: { connected: boolean }) {
           type="button"
           disabled={busy}
           onClick={() => run(connectTelegram)}
-          className="w-full rounded-xl bg-brand-700 px-5 py-3 font-semibold text-white hover:bg-brand-900 disabled:opacity-60"
+          className={buttonStyles.secondary}
         >
           {busy ? t.opening : t.connect}
         </button>
@@ -66,7 +64,7 @@ export function TelegramAlerts({ connected }: { connected: boolean }) {
       <div className="mt-3 empty:hidden">
         <FormError message={state.error} />
         {state.ok && (
-          <p role="status" className="text-sm font-medium text-brand-700">
+          <p role="status" className="text-[0.9375rem] font-medium text-navy">
             {state.ok}
           </p>
         )}

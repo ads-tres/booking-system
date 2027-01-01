@@ -68,22 +68,34 @@ export async function tryLogIn(page: Page, email: string, password = PASSWORD) {
 
 export async function logIn(page: Page, shop: Shop) {
   await tryLogIn(page, shop.email);
-  await expect(page.getByRole("heading", { name: "Bookings", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
+}
+
+// From the first two weeks to the next two.
+export async function openLater(page: Page) {
+  await page.getByRole("link", { name: "Later" }).click();
+  await expect(page.getByRole("link", { name: "Earlier" })).toBeVisible();
 }
 
 // Opens the booking page two weeks ahead, where every time is still in the future,
 // and shows the free times of the first given weekday.
 export async function openTimes(page: Page, slug: string, weekday: string) {
   await page.goto(`/b/${slug}`);
-  await page.getByRole("link", { name: /^Haircut/ }).click();
-  await page.getByRole("link", { name: "Later" }).click();
-  await expect(page.getByRole("link", { name: "Earlier" })).toBeVisible();
+  await page.getByRole("radio", { name: /^Haircut/ }).check();
+  await page.getByRole("button", { name: "Pick a time" }).click();
+  await openLater(page);
   await page.getByRole("link", { name: new RegExp(`^${weekday}`) }).first().click();
-  await expect(page.getByRole("heading", { name: new RegExp(`^Free times on ${weekday}`) })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: new RegExp(`^${weekday}`) })).toBeVisible();
 }
 
-// "9:00 AM" also has the Ethiopian time inside the button, so match the start only.
+// "9:00" also has the Ethiopian time inside the button, so match the start only.
 export const slot = (page: Page, time: string) => page.getByRole("button", { name: new RegExp(`^${time}`) });
+
+// Taps a time and goes on to the name and phone.
+export async function chooseTime(page: Page, time: string) {
+  await slot(page, time).click();
+  await page.getByRole("button", { name: `Continue with ${time}` }).click();
+}
 
 export async function fillCustomer(page: Page, name: string, phone: string) {
   await page.getByLabel("Your name").fill(name);

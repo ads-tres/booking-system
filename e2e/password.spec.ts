@@ -23,7 +23,7 @@ const save = async (page: Page, password: string) => {
   await page.getByLabel("New password").fill(password);
   await page.getByRole("button", { name: "Save and log in" }).click();
 };
-const bookings = (page: Page) => page.getByRole("heading", { name: "Bookings", exact: true });
+const bookings = (page: Page) => page.getByRole("heading", { name: "Today", exact: true });
 const expired = (page: Page) => page.getByText("This link was already used or has expired.");
 
 test("an owner sets a new password from an email opened on another phone", async ({ page, browser, request }) => {

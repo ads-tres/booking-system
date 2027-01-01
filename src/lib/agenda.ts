@@ -8,6 +8,7 @@ export type Booking = {
   customer_name: string;
   customer_phone: string;
   start_at: string;
+  end_at: string;
   status: BookingStatus;
 };
 

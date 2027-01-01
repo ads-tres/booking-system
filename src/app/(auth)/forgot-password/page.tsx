@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AuthShell } from "@/components/ui";
+import { AuthShell, buttonStyles } from "@/components/ui";
 import { strings } from "@/lib/strings";
 import { ForgotPasswordForm } from "./forgot-password-form";
 
@@ -11,8 +11,8 @@ export default function ForgotPasswordPage() {
   return (
     <AuthShell title={t.forgotTitle} subtitle={t.forgotSubtitle}>
       <ForgotPasswordForm />
-      <p className="mt-6 text-center text-sm">
-        <Link href="/login" className="font-semibold text-brand-700 hover:underline">
+      <p className="py-3 text-center">
+        <Link href="/login" className={buttonStyles.link}>
           {t.backToLogin}
         </Link>
       </p>

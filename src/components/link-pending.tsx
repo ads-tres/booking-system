@@ -7,6 +7,6 @@ import { useLinkStatus } from "next/link";
 export function LinkPending() {
   const { pending } = useLinkStatus();
   return pending ? (
-    <span aria-hidden className="absolute inset-0 animate-pulse rounded-xl bg-brand-600/30" />
+    <span aria-hidden className="absolute inset-0 animate-pulse rounded-[inherit] bg-navy/25" />
   ) : null;
 }

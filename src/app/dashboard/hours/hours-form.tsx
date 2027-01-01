@@ -1,12 +1,15 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, type ReactNode } from "react";
 import { saveHours, type HoursFormState } from "./actions";
-import { Field, FormError, SubmitButton } from "@/components/ui";
+import { TimeSelect } from "./time-select";
+import { Icon } from "@/components/icons";
+import { buttonStyles, FormError, Switch } from "@/components/ui";
 import { orElse } from "@/lib/or-else";
 import { strings } from "@/lib/strings";
 
 const t = strings.hours;
+const FORM_ID = "hours-form";
 
 // Show the week starting on Monday; 0 = Sunday in the database.
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
@@ -20,9 +23,11 @@ export type DayHours = {
   breakEnd: string;
 };
 
-export function HoursForm({ initial }: { initial: DayHours[] }) {
+// `children` comes between the days and the button. It has its own form (days off), and
+// one form can't be inside another, so the button refers to this one by its id.
+export function HoursForm({ initial, children }: { initial: DayHours[]; children: ReactNode }) {
   const [week, setWeek] = useState(initial);
-  // Hides the "saved" message as soon as something changes again.
+  // The button says "Saved" until something changes again.
   const [edited, setEdited] = useState(false);
   const [state, action, pending] = useActionState<HoursFormState, FormData>((prev, formData) => {
     setEdited(false);
@@ -35,29 +40,30 @@ export function HoursForm({ initial }: { initial: DayHours[] }) {
   };
 
   return (
-    <form action={action} className="space-y-4" noValidate>
-      <p className="rounded-xl bg-brand-50 px-4 py-3 text-sm text-neutral-700">{t.clockHint}</p>
-      <div className="divide-y divide-neutral-100 rounded-2xl bg-white shadow-sm">
-        {WEEK_ORDER.map((day) => (
-          <DayRow
-            key={day}
-            day={day}
-            value={week[day]}
-            error={state.errors?.[day]}
-            onChange={(patch) => change(day, patch)}
-          />
-        ))}
+    <>
+      <div className="px-5 pb-5">
+        <form id={FORM_ID} action={action} className="mt-2" noValidate>
+          {WEEK_ORDER.map((day) => (
+            <DayRow
+              key={day}
+              day={day}
+              value={week[day]}
+              error={state.errors?.[day]}
+              onChange={(patch) => change(day, patch)}
+            />
+          ))}
+          <p className="mt-2 text-sm text-slate">{t.existingBookings}</p>
+        </form>
+        {children}
       </div>
-      <p className="text-xs text-neutral-500">{t.existingBookings}</p>
-      {/* Next to the button: on a phone the top of the form is off screen. */}
-      <FormError message={state.errors?.form} />
-      <SubmitButton pending={pending} pendingText={t.saving}>
-        {t.save}
-      </SubmitButton>
-      <p role="status" className="text-center text-sm font-medium text-brand-700">
-        {state.ok && !edited && !pending ? t.saved : ""}
-      </p>
-    </form>
+      {/* Stays above the tabs at the bottom of the screen. */}
+      <div className="sticky bottom-19 z-10 mt-auto space-y-2 bg-white px-5 py-2.5 md:bottom-0">
+        <FormError message={state.errors?.form} />
+        <button type="submit" form={FORM_ID} disabled={pending} className={buttonStyles.primary}>
+          <span aria-live="polite">{pending ? t.saving : state.ok && !edited ? t.saved : t.save}</span>
+        </button>
+      </div>
+    </>
   );
 }
 
@@ -72,72 +78,80 @@ function DayRow({ day, value, error, onChange }: DayRowProps) {
   const name = t.days[day];
   const isOpen = !value.closed;
 
-  const time = (field: "open" | "close" | "breakStart" | "breakEnd", inputName: string, label: string) => (
-    <Field
-      type="time"
-      label={label}
-      aria-label={`${name}: ${label}`}
-      name={`${day}-${inputName}`}
-      value={value[field]}
-      onChange={(e) => onChange({ [field]: e.target.value })}
-      required
-    />
+  const times = (
+    from: { field: "open" | "breakStart"; name: string; label: string },
+    to: { field: "close" | "breakEnd"; name: string; label: string },
+  ) => (
+    <span className="flex items-center gap-1.5">
+      <TimeSelect
+        name={`${day}-${from.name}`}
+        label={from.label}
+        value={value[from.field]}
+        onChange={(time) => onChange({ [from.field]: time })}
+      />
+      <span className="text-[0.9375rem] text-slate">{t.to}</span>
+      <TimeSelect
+        name={`${day}-${to.name}`}
+        label={to.label}
+        value={value[to.field]}
+        onChange={(time) => onChange({ [to.field]: time })}
+      />
+    </span>
   );
 
   return (
-    <fieldset className="p-4">
+    <fieldset className="min-w-0 pb-1">
       <legend className="sr-only">{name}</legend>
       <input type="hidden" name={`${day}-closed`} value={value.closed ? "1" : "0"} />
       <input type="hidden" name={`${day}-has-break`} value={value.hasBreak ? "1" : "0"} />
 
-      <div className="flex items-center justify-between gap-3">
-        <span className={`font-semibold ${isOpen ? "text-neutral-900" : "text-neutral-500"}`}>{name}</span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={isOpen}
-          aria-label={`${name}: ${t.open}`}
-          onClick={() => onChange({ closed: isOpen })}
-          className="flex items-center gap-2 rounded-lg py-2 pl-2 text-sm text-neutral-700"
-        >
-          {isOpen ? t.open : t.closed}
-          <span
-            aria-hidden
-            className={`flex h-6 w-11 items-center rounded-full p-0.5 transition-colors ${
-              isOpen ? "bg-brand-700" : "bg-neutral-300"
-            }`}
-          >
-            <span
-              className={`size-5 rounded-full bg-white shadow transition-transform ${isOpen ? "translate-x-5" : ""}`}
-            />
-          </span>
-        </button>
+      <div className="flex min-h-13 items-center gap-2">
+        <span aria-hidden className={`flex-1 font-semibold ${isOpen ? "" : "text-slate"}`}>
+          {name}
+        </span>
+        {isOpen ? (
+          times(
+            { field: "open", name: "open", label: t.opens(name) },
+            { field: "close", name: "close", label: t.closes(name) },
+          )
+        ) : (
+          <span className="text-slate">{t.closed}</span>
+        )}
+        <Switch on={isOpen} label={t.openLabel(name)} onChange={(on) => onChange({ closed: !on })} />
       </div>
 
-      {isOpen && (
-        <div className="mt-2 space-y-3">
-          <div className="grid grid-cols-2 gap-3">
-            {time("open", "open", t.opens)}
-            {time("close", "close", t.closes)}
-          </div>
-          {value.hasBreak && (
-            <div className="grid grid-cols-2 gap-3">
-              {time("breakStart", "break-start", t.breakStarts)}
-              {time("breakEnd", "break-end", t.breakEnds)}
-            </div>
+      {isOpen && value.hasBreak && (
+        <div className="flex min-h-12 items-center gap-2">
+          <span aria-hidden className="flex-1 text-[0.9375rem] text-slate">
+            {t.break}
+          </span>
+          {times(
+            { field: "breakStart", name: "break-start", label: t.breakStarts(name) },
+            { field: "breakEnd", name: "break-end", label: t.breakEnds(name) },
           )}
           <button
             type="button"
-            aria-label={`${name}: ${value.hasBreak ? t.removeBreak : t.addBreak}`}
-            onClick={() => onChange({ hasBreak: !value.hasBreak })}
-            className="-ml-2 rounded-lg px-2 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50"
+            aria-label={t.onDay(name, t.removeBreak)}
+            onClick={() => onChange({ hasBreak: false })}
+            className="flex h-11 w-13 shrink-0 items-center justify-center rounded-xl text-slate hover:bg-mist"
           >
-            {value.hasBreak ? t.removeBreak : t.addBreak}
+            <Icon name="close" />
           </button>
         </div>
       )}
+      {isOpen && !value.hasBreak && (
+        <button
+          type="button"
+          aria-label={t.onDay(name, t.addBreak)}
+          onClick={() => onChange({ hasBreak: true })}
+          className="-mt-1.5 flex min-h-9 items-center gap-1 pr-3 text-sm font-semibold text-navy hover:text-navy-dark"
+        >
+          <Icon name="plus" className="size-4" />
+          {t.addBreak}
+        </button>
+      )}
       {error && (
-        <p role="alert" className="mt-1 text-sm text-red-600">
+        <p role="alert" className="mb-2 text-sm text-burgundy">
           {error}
         </p>
       )}

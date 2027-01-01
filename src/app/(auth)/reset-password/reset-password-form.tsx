@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { resetPassword, type ResetState } from "../actions";
-import { Field, FormError, SubmitButton } from "@/components/ui";
+import { buttonStyles, Field, FormError, SubmitButton } from "@/components/ui";
 import { orElse } from "@/lib/or-else";
 import { strings } from "@/lib/strings";
 import type { ResetLink } from "@/lib/validation";
@@ -12,16 +12,16 @@ const t = strings.auth;
 
 export function LinkExpired() {
   return (
-    <div className="space-y-4">
+    <div className="space-y-4.5">
       <FormError message={t.errors.resetLinkExpired} />
       <Link
         href="/forgot-password"
-        className="block rounded-xl bg-brand-700 px-5 py-3 text-center font-semibold text-white hover:bg-brand-900"
+        className={buttonStyles.primary}
       >
         {t.newLink}
       </Link>
-      <p className="text-center text-sm">
-        <Link href="/login" className="inline-block py-2 font-semibold text-brand-700 hover:underline">
+      <p className="!mt-2 text-center">
+        <Link href="/login" className={buttonStyles.link}>
           {t.backToLogin}
         </Link>
       </p>
@@ -43,7 +43,7 @@ export function ResetPasswordForm({ link }: { link: ResetLink }) {
   if (state.expired) return <LinkExpired />;
 
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <form action={action} className="space-y-4.5" noValidate>
       <FormError message={state.errors?.form} />
       <Field
         label={t.newPassword}

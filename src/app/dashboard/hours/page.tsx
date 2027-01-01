@@ -1,4 +1,4 @@
-import { formatDate } from "@/lib/format";
+import { formatShortDay } from "@/lib/format";
 import { requireBusiness } from "@/lib/owner";
 import { strings } from "@/lib/strings";
 import { todayIn } from "@/lib/time";
@@ -57,19 +57,19 @@ export default async function HoursPage() {
     };
   });
 
+  const thisYear = today.slice(0, 4);
+  const label = (date: string) =>
+    date.startsWith(thisYear) ? formatShortDay(date) : `${formatShortDay(date)} ${date.slice(0, 4)}`;
+
   return (
-    <div className="space-y-8">
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold text-neutral-900">{t.title}</h1>
-          <p className="mt-1 text-sm text-neutral-600">{t.subtitle}</p>
-        </div>
-        <HoursForm initial={week} />
-      </div>
-      <ClosedDates
-        today={today}
-        dates={closedDates.data.map((d) => ({ id: d.id, label: formatDate(d.closed_on) }))}
-      />
+    <div className="flex flex-1 flex-col">
+      <header className="px-5 pt-6.5">
+        <h1 className="title-page">{t.title}</h1>
+        <p className="mt-0.5 text-[0.9375rem] leading-5.5 text-slate">{t.subtitle}</p>
+      </header>
+      <HoursForm initial={week}>
+        <ClosedDates today={today} dates={closedDates.data.map((d) => ({ id: d.id, label: label(d.closed_on) }))} />
+      </HoursForm>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { AuthShell, FormError } from "@/components/ui";
+import { AuthShell, buttonStyles, FormError } from "@/components/ui";
 import { strings } from "@/lib/strings";
 import { LoginForm } from "./login-form";
 
@@ -25,9 +25,9 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
           </Suspense>
         }
       />
-      <p className="mt-6 text-center text-sm text-neutral-600">
+      <p className="pb-6 text-center text-slate">
         {t.noAccount}{" "}
-        <Link href="/signup" className="font-semibold text-brand-700 hover:underline">
+        <Link href="/signup" className={buttonStyles.link}>
           {t.createAccountLink}
         </Link>
       </p>

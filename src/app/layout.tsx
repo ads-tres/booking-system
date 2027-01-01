@@ -1,6 +1,12 @@
 import type { Metadata, Viewport } from "next";
+import { Libre_Franklin, Source_Serif_4 } from "next/font/google";
 import "./globals.css";
 import { strings } from "@/lib/strings";
+
+// Downloaded when the site is built and served with it: phones never ask Google.
+// Text shows at once in the phone's own font, and Amharic always uses that one.
+const franklin = Libre_Franklin({ subsets: ["latin"], variable: "--font-franklin" });
+const sourceSerif = Source_Serif_4({ subsets: ["latin"], weight: "600", variable: "--font-source-serif" });
 
 export const metadata: Metadata = {
   title: {
@@ -13,14 +19,13 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#0f766e",
+  themeColor: "#ffffff",
 };
 
-// System fonts only: no font download, fast on slow connections.
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className="h-full antialiased">
-      <body className="flex min-h-full flex-col">{children}</body>
+    <html lang="en" className={`${franklin.variable} ${sourceSerif.variable} antialiased`}>
+      <body className="flex min-h-dvh flex-col">{children}</body>
     </html>
   );
 }
