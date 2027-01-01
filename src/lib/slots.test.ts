@@ -1,6 +1,6 @@
 import { formatInTimeZone } from "date-fns-tz";
 import { describe, expect, it } from "vitest";
-import { getAvailableSlots, type SlotInput, type WorkingHours } from "@/lib/slots";
+import { getAvailableSlots, openingHours, type SlotInput, type WorkingHours } from "@/lib/slots";
 
 const ADDIS = "Africa/Addis_Ababa"; // UTC+3 all year
 const DATE = "2027-01-07"; // a Thursday
@@ -157,5 +157,18 @@ describe("getAvailableSlots", () => {
         now: new Date("2027-03-01T00:00:00Z"),
       }),
     ).toEqual(["01:30", "01:45", "03:00", "03:15", "03:30"]);
+  });
+});
+
+describe("openingHours", () => {
+  it("gives the hours and the break in minutes", () => {
+    const withBreak = day({ break_start: "10:00:00", break_end: "10:30:00" });
+    expect(openingHours(DATE, [withBreak], [])).toEqual({ open: 540, close: 720, pause: { start: 600, end: 630 } });
+  });
+
+  it("is null on closed days and days off", () => {
+    expect(openingHours(DATE, [day({ is_closed: true })], [])).toBeNull();
+    expect(openingHours(DATE, [day()], [DATE])).toBeNull();
+    expect(openingHours("2027-01-08", [day()], [])).toBeNull();
   });
 });

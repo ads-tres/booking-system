@@ -39,27 +39,41 @@ const toMinutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.
 const toClock = (minutes: number) =>
   `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 
-export function getAvailableSlots(input: SlotInput): Date[] {
-  const { date, timezone, workingHours, closedDates, durationMinutes, now } = input;
+// From one minute of the day to another: 9:00 is 540.
+export type Span = { start: number; end: number };
+export type OpenHours = { open: number; close: number; pause: Span | null };
 
+// The opening hours on one date, or null when the business is closed that day.
+export function openingHours(date: string, workingHours: WorkingHours[], closedDates: string[]): OpenHours | null {
   const weekday = parseISO(date).getDay();
   const hours = workingHours.find((h) => h.day_of_week === weekday);
-  if (!hours || hours.is_closed || !hours.open_time || !hours.close_time) return [];
-  if (closedDates.includes(date)) return [];
+  if (!hours || hours.is_closed || !hours.open_time || !hours.close_time) return null;
+  if (closedDates.includes(date)) return null;
+  return {
+    open: toMinutes(hours.open_time),
+    close: toMinutes(hours.close_time),
+    pause:
+      hours.break_start && hours.break_end
+        ? { start: toMinutes(hours.break_start), end: toMinutes(hours.break_end) }
+        : null,
+  };
+}
 
-  const local = (time: string) => `${date}T${time.slice(0, 5)}`;
-  const closes = local(hours.close_time);
-  const pause =
-    hours.break_start && hours.break_end
-      ? { start: local(hours.break_start), end: local(hours.break_end) }
-      : null;
+export function getAvailableSlots(input: SlotInput): Date[] {
+  const { date, timezone, durationMinutes, now } = input;
+
+  const hours = openingHours(date, input.workingHours, input.closedDates);
+  if (!hours) return [];
+
+  const local = (minute: number) => `${date}T${toClock(minute)}`;
+  const closes = local(hours.close);
+  const pause = hours.pause && { start: local(hours.pause.start), end: local(hours.pause.end) };
   const busy = input.busyTimes.map((b) => ({ start: new Date(b.start_at), end: new Date(b.end_at) }));
   const latest = addDays(now, MAX_DAYS_AHEAD);
 
   const slots: Date[] = [];
-  const lastMinute = toMinutes(hours.close_time);
-  for (let minute = toMinutes(hours.open_time); minute < lastMinute; minute += SLOT_STEP_MINUTES) {
-    const localStart = local(toClock(minute));
+  for (let minute = hours.open; minute < hours.close; minute += SLOT_STEP_MINUTES) {
+    const localStart = local(minute);
     const start = fromZonedTime(localStart, timezone);
     const end = addMinutes(start, durationMinutes);
     const localEnd = formatInTimeZone(end, timezone, LOCAL_FORMAT);

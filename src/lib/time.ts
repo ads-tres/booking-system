@@ -15,13 +15,19 @@ export function dayRange(date: string, timezone: string): { start: Date; end: Da
   };
 }
 
-// "9:00 AM" in the business timezone.
+// "9:00" or "15:30" in the business timezone.
 export function formatTime(date: Date, timezone: string): string {
-  return formatInTimeZone(date, timezone, "h:mm a");
+  return formatInTimeZone(date, timezone, "H:mm");
+}
+
+// Minutes since midnight in the business timezone: 9:00 is 540.
+export function minuteOfDay(date: Date, timezone: string): number {
+  const [hour, minute] = formatTime(date, timezone).split(":");
+  return Number(hour) * 60 + Number(minute);
 }
 
 // The same moment on the Ethiopian clock, which starts counting at 6:00 in the
-// morning: 9:00 AM is 3:00. Null for businesses outside Ethiopia.
+// morning: 9:00 is 3:00. Null for businesses outside Ethiopia.
 export function formatEthiopianTime(date: Date, timezone: string): string | null {
   if (timezone !== "Africa/Addis_Ababa") return null;
   const [hour, minute] = formatInTimeZone(date, timezone, "H:mm").split(":");

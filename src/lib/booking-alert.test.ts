@@ -10,12 +10,12 @@ const booking = {
 describe("alertText", () => {
   it("says who, what and when, in the business timezone and on the Ethiopian clock", () => {
     expect(alertText(booking, "Haircut", "Africa/Addis_Ababa")).toBe(
-      "New booking\n\nSara Tesfaye, 0922334455\nHaircut\nThu, 14 Jan 2027\n9:00 AM (3:00 local)",
+      "New booking\n\nSara Tesfaye, 0922334455\nHaircut\nThu, 14 Jan 2027\n9:00 (3:00 local)",
     );
   });
 
   it("uses the date of the business, not of the server", () => {
     const late = { ...booking, start_at: "2027-01-14T22:30:00.000Z" };
-    expect(alertText(late, "Haircut", "Africa/Addis_Ababa")).toContain("Fri, 15 Jan 2027\n1:30 AM");
+    expect(alertText(late, "Haircut", "Africa/Addis_Ababa")).toContain("Fri, 15 Jan 2027\n1:30");
   });
 });

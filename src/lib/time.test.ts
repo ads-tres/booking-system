@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayRange, formatEthiopianTime, formatTime, todayIn } from "@/lib/time";
+import { dayRange, formatEthiopianTime, formatTime, minuteOfDay, todayIn } from "@/lib/time";
 
 const ADDIS = "Africa/Addis_Ababa";
 
@@ -29,13 +29,13 @@ describe("formatTime and formatEthiopianTime", () => {
   const at = (hhmm: string) => new Date(`2027-01-07T${hhmm}:00+03:00`);
 
   it.each([
-    ["09:00", "9:00 AM", "3:00"],
-    ["07:15", "7:15 AM", "1:15"],
-    ["06:00", "6:00 AM", "12:00"],
-    ["12:30", "12:30 PM", "6:30"],
-    ["17:45", "5:45 PM", "11:45"],
-    ["18:00", "6:00 PM", "12:00"],
-    ["00:05", "12:05 AM", "6:05"],
+    ["09:00", "9:00", "3:00"],
+    ["07:15", "7:15", "1:15"],
+    ["06:00", "6:00", "12:00"],
+    ["12:30", "12:30", "6:30"],
+    ["17:45", "17:45", "11:45"],
+    ["18:00", "18:00", "12:00"],
+    ["00:05", "0:05", "6:05"],
   ])("%s is %s, or %s on the Ethiopian clock", (time, international, ethiopian) => {
     expect(formatTime(at(time), ADDIS)).toBe(international);
     expect(formatEthiopianTime(at(time), ADDIS)).toBe(ethiopian);
@@ -43,5 +43,12 @@ describe("formatTime and formatEthiopianTime", () => {
 
   it("has no Ethiopian time for businesses elsewhere", () => {
     expect(formatEthiopianTime(at("09:00"), "Africa/Nairobi")).toBeNull();
+  });
+});
+
+describe("minuteOfDay", () => {
+  it("counts from midnight in the business timezone", () => {
+    expect(minuteOfDay(new Date("2027-01-07T06:30:00Z"), ADDIS)).toBe(9 * 60 + 30);
+    expect(minuteOfDay(new Date("2027-01-07T21:00:00Z"), ADDIS)).toBe(0);
   });
 });
