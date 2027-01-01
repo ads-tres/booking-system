@@ -88,13 +88,13 @@ Owners can get a Telegram message as soon as a customer books. It is free.
    has it controls the bot. Don't put it in the code or in a chat.
 3. In Vercel, open **Settings > Environment Variables** and add `TELEGRAM_BOT_TOKEN` with
    that token. Then redeploy.
-4. On your phone, open **Settings** in the dashboard, tap **Connect Telegram**, then
+4. On your phone, open **My shop** in the dashboard, tap **Connect Telegram**, then
    **Start** in Telegram. The bot should answer "Connected".
 5. Book a time as a customer. The message should arrive within a few seconds.
 
 Each owner does step 4 once. There is nothing else to set up at Telegram.
 
-If Settings says it could not reach Telegram, check the token, and check that
+If My shop says it could not reach Telegram, check the token, and check that
 **Automatically expose System Environment Variables** is on in Vercel under
 **Settings > Environment Variables**. If you ever replace the token, owners must connect
 again.

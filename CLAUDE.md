@@ -34,10 +34,16 @@ Full spec: "Booking system: project spec for Claude Code" (Claude doc).
 ## Project layout
 - src/app/            routes (App Router)
 - src/lib/strings.ts  all UI text
+- src/app/globals.css  colours and type of the design (bg-navy, text-slate, title-page ...)
+- src/components/ui.tsx  shared parts: buttonStyles, Field, BottomBar, ScreenHeader, Switch
+- src/components/day-bar.tsx  the opening hours as a bar; src/lib/day.ts works out what is on it
+- src/images/         the drawings (Tero the hoopoe, shops); show them with <Picture>
 - src/lib/supabase/   Supabase clients (browser, server, proxy session refresh)
 - src/lib/owner.ts    getOwner / requireBusiness for owner pages
 - src/lib/time.ts     business-timezone helpers (todayIn, dayRange, formatTime)
-- src/app/b/[slug]/   public booking page and confirmation page
+- src/lib/shop-kind.ts  picks the shop drawing from the business name and services
+- src/app/b/[slug]/   public booking page, confirmation page and its calendar file
+- src/app/example/    the same booking steps with a made-up shop; saves nothing
 - src/components/booking/  booking steps shared by customers and the owner
 - src/lib/create-booking.ts  shared booking action (the client decides who is booking)
 - src/lib/public-booking.ts  data for the public pages (never reads the session)
@@ -83,15 +89,22 @@ Full spec: "Booking system: project spec for Claude Code" (Claude doc).
 - getAvailableSlots (src/lib/slots.ts) and create_booking() (SQL) apply the same
   rules, breaks and closed dates included. Change them together; the schema
   tests check that they agree.
-- Customers see times in international and Ethiopian format: 9:00 AM (3:00 local).
+- Times are shown on the 24-hour clock with the Ethiopian time beside it: 9:00 (3:00 local).
 - create_booking() allows 3 upcoming bookings per phone number and business, and
   returns the existing booking when the same one is sent twice.
 - The limit does not apply to the owner's own "Add booking" page.
 - Owners can reset a forgotten password by email (needs step 9 in DEPLOY.md). The link is
   only used up when the new password is sent, because some email apps open links first.
-- Owners can get customers' new bookings on Telegram (Settings). Sent after the response,
+- Owners can get customers' new bookings on Telegram (My shop). Sent after the response,
   so it never slows down or breaks a booking. TELEGRAM_BOT_TOKEN is the only setting;
   without it the feature is hidden. The chat id is stored encrypted.
+- The look follows the "Booking app design" (Claude design by the owner). One navy button per
+  screen. Tero welcomes, celebrates or fills an empty screen; he is never in the daily list,
+  in errors or when cancelling.
+- The booking steps are service, time, details. Each has its own address, so the phone's back
+  button works. The details step (?at=...) opens without loading anything.
+- React resets a form after its action. A controlled <select> then needs its option as the
+  default (see src/app/dashboard/hours/time-select.tsx), or it falls back to the first one.
 
 ## Out of scope (do not build yet)
 SMS reminders, payments, multiple staff, customer accounts.
